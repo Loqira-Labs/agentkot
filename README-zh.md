@@ -167,7 +167,9 @@ kot login --code <CODE>         # completes the login with the code from the suc
 
 ## 提供商与模型
 
-支持：`anthropic`、`anthropic-oauth`、`openai`、`openai-codex`、`gemini`、`deepseek`、`grok`、`openrouter`、`zai`、`moonshotai`、`together`、`fireworks`、`lmstudio`、`lmstudio-native`、`ollama`、`openai-generic`。
+支持：`anthropic`、`anthropic-oauth`、`openai`、`openai-codex`、`gemini`、`deepseek`、`grok`、`openrouter`、`zai`、`moonshotai`、`minimax`、`minimax-plan`、`together`、`fireworks`、`lmstudio`、`lmstudio-native`、`ollama`、`openai-generic`。
+
+使用 MiniMax 按量付费 API 时，运行 `kot config set key minimax` 或设置 `MINIMAX_API_KEY`。使用 M Plan 订阅时，运行 `kot config set key minimax-plan` 或设置 `MINIMAX_PLAN_KEY`。两种方式都使用 Anthropic Messages，但密钥各自独立。如果两者都已配置，请在 `RecognizeImage` 中指定 `provider` 以选择计费方式。
 
 凭据有两种接入方式：
 

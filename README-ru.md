@@ -167,7 +167,9 @@ kot login --code <КОД>          # завершает вход кодом со
 
 ## Провайдеры и модели
 
-Поддерживаются: `anthropic`, `anthropic-oauth`, `openai`, `openai-codex`, `gemini`, `deepseek`, `grok`, `openrouter`, `zai`, `moonshotai`, `together`, `fireworks`, `lmstudio`, `lmstudio-native`, `ollama`, `openai-generic`.
+Поддерживаются: `anthropic`, `anthropic-oauth`, `openai`, `openai-codex`, `gemini`, `deepseek`, `grok`, `openrouter`, `zai`, `moonshotai`, `minimax`, `minimax-plan`, `together`, `fireworks`, `lmstudio`, `lmstudio-native`, `ollama`, `openai-generic`.
+
+Для MiniMax с оплатой по API выполните `kot config set key minimax` или задайте `MINIMAX_API_KEY`. Для подписки M Plan выполните `kot config set key minimax-plan` или задайте `MINIMAX_PLAN_KEY`. Оба маршрута используют Anthropic Messages, но у каждого свой ключ. Если настроены оба, укажите `provider` в `RecognizeImage`, чтобы выбрать, какой ключ использовать.
 
 Учётные данные подключаются двумя путями:
 

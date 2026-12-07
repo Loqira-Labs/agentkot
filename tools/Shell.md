@@ -68,7 +68,7 @@ Parameters:
 |---|---|---|---|---|
 | task_id | string | yes | — | The identifier `bg_<n>` (terminate the task), `mon_<n>` (disarm the monitor; the task keeps running) or `res_<n>` (stop the resident). |
 
-Returns: `task_id` and `success`. For `bg_<n>` — `true` if the running task was terminated, `false` if it has already exited. For `mon_<n>`/`res_<n>` — `true` if a live item was stopped/disarmed, `false` if the identifier is already absent.
+Returns: `task_id` and `success`. For `bg_<n>`, `true` means the system confirmed the tree termination request and the root process exited; `false` means the task had already ended. If termination cannot be confirmed, `kill` returns an error. For `mon_<n>`/`res_<n>` — `true` if a live item was stopped/disarmed, `false` if the identifier is already absent.
 
 Limitations: a nonexistent `bg_<n>` is an error; an absent `mon_<n>`/`res_<n>` is a soft `success: false`.
 

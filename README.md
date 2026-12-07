@@ -167,7 +167,9 @@ On the first run without settings the agent walks through choosing a provider, e
 
 ## Providers and models
 
-Supported: `anthropic`, `anthropic-oauth`, `openai`, `openai-codex`, `gemini`, `deepseek`, `grok`, `openrouter`, `zai`, `moonshotai`, `together`, `fireworks`, `lmstudio`, `lmstudio-native`, `ollama`, `openai-generic`.
+Supported: `anthropic`, `anthropic-oauth`, `openai`, `openai-codex`, `gemini`, `deepseek`, `grok`, `openrouter`, `zai`, `moonshotai`, `minimax`, `minimax-plan`, `together`, `fireworks`, `lmstudio`, `lmstudio-native`, `ollama`, `openai-generic`.
+
+For MiniMax pay-as-you-go, run `kot config set key minimax` or set `MINIMAX_API_KEY`. For an M Plan subscription, run `kot config set key minimax-plan` or set `MINIMAX_PLAN_KEY`. Both routes use Anthropic Messages, but each uses its own key. If both are configured, set `provider` in `RecognizeImage` to choose which account to use.
 
 Credentials are connected in two ways:
 
