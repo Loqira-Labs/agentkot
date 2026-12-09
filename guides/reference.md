@@ -1,0 +1,128 @@
+# KOT reference
+
+<h3 align="center">
+  <b>English</b> &nbsp;·&nbsp; <a href="reference-ru.md">Русский</a> &nbsp;·&nbsp; <a href="reference-zh.md">简体中文</a>
+</h3>
+
+[← Back to README](../README.md) &nbsp;·&nbsp; [Step-by-step install](https://agentkot.ai/instructions/)
+
+Everything you need after installing: commands, providers and models, the web interface, orchestration, memory and context, data on disk and settings. Every agent tool has its own page in [`tools/`](../tools/).
+
+## Running
+
+```
+kot                       # same as kot web with default settings
+kot web --addr 127.0.0.1:8080 --workspace C:\projects\my-app
+kot web --new             # prints the URL that opens a fresh session
+```
+
+`kot web` starts an HTTP server on `127.0.0.1:8080` and prints the URL. The session working directory is set by `--workspace` (the current directory by default). One-off overrides `--provider`, `--model`, `--search-provider`, `--search-model` apply to this run only and never touch the settings file.
+
+Commands:
+
+| Command                                                           | Purpose                                                                                                        |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `kot web`                                                         | web interface (the default command)                                                                            |
+| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex]` | subscription login over OAuth; Claude subscriptions use provider `anthropic-oauth`                             |
+| `kot logout [--provider <name>]`                                  | remove a stored subscription token                                                                             |
+| `kot config show`                                                 | show the effective configuration (secrets masked)                                                              |
+| `kot config set provider <name> [--base-url …]`                   | pin the default provider                                                                                       |
+| `kot config set model <id>`                                       | pin the default model                                                                                          |
+| `kot config set key <provider>`                                   | store an API key (hidden input)                                                                                |
+| `kot doctor [--live]`                                             | check the environment, configuration and credentials; `--live` performs a minimal real request to the provider |
+
+The normal login prints the authorization URL and accepts the code from the success page in the same run. On a machine without a browser the login takes two calls:
+
+```
+kot login --headless            # prints the authorization URL and exits
+kot login --code <CODE>         # completes the login with the code from the success page
+```
+
+The global option `--config-dir` (variable `KOT_CONFIG_DIR`) moves the whole configuration directory.
+
+## Providers and models
+
+Supported: `anthropic`, `anthropic-oauth`, `openai`, `openai-codex`, `gemini`, `deepseek`, `grok`, `openrouter`, `zai`, `moonshotai`, `minimax`, `minimax-plan`, `together`, `fireworks`, `lmstudio`, `lmstudio-native`, `ollama`, `openai-generic`.
+
+For MiniMax pay-as-you-go, run `kot config set key minimax` or set `MINIMAX_API_KEY`. For an M Plan subscription, run `kot config set key minimax-plan` or set `MINIMAX_PLAN_KEY`. Both routes use Anthropic Messages, but each uses its own key. If both are configured, set `provider` in `RecognizeImage` to choose which account to use.
+
+Credentials are connected in two ways:
+
+- OAuth subscription — `kot login --provider anthropic-oauth` for Claude Pro/Max and `kot login --provider openai-codex` for ChatGPT Plus/Pro; tokens are stored in `auth/`;
+- API key — `kot config set key <provider>`; `anthropic` is the Anthropic API-key-only route and the key is written to `providers.json`.
+
+`lmstudio`, `lmstudio-native` and `ollama` run locally without a key. `openai-generic` requires an explicit base URL and accepts an optional key. Key resolution order at runtime: environment variable → `providers.json` → the external `api_key_helper`.
+
+The model catalog is embedded in the binary: every model carries an identifier, a context window, an output limit, input and output modalities, reasoning and tool support, and a chat-eligibility flag. Only a chat-eligible model can drive a session; image, video and audio generation models are available to the Media tool. The full catalog, media models included, is read by the agent through `Agent{list_models}`; the web interface lists chat models when picking one.
+
+**A model the built-in catalog does not know is added by you**, in `<config-home>/models.json`: `kot models add --provider <name> --id <id> --for-chat true …`, `kot models list`, `kot models remove`. The same record can OVERRIDE a built-in model field by field — a corrected context window, another display name, the reasoning levels the model really accepts — and `kot models add --clear <field>` drops one override back to the shipped value without deleting the rest. In the web interface the same thing is done by the model form: the pencil next to any model of the selector edits that row, the last row "+ Add model…" creates a new one, and deletion removes your record (a user model leaves the list, an overridden built-in one returns to its shipped description). A field left empty means "as the program resolves it", and the grey text behind it shows what that resolves to. A running `kot web` picks up a record written by the CLI on its next provider refresh — no restart.
+
+The reasoning effort is set when a session is created and switched on a live session: `off`, `low`, `medium`, `high`, `xhigh`, `max`.
+
+The model's own reasoning from earlier turns and tool calls goes back to its provider in the form that provider accepts. Switching the provider or model of a live session keeps the whole history: reasoning the new provider's API does not accept is left out of its requests and is sent again once the session returns to the provider that produced it.
+
+## Web interface
+
+- The list of projects and sessions: create, resume, rewind to an earlier message, close and delete a session.
+- Choice of working directory, provider, model and reasoning effort — both when creating a session and on a live one.
+- Real-time answer streaming, a live card of the running tool, a message queue with editing and removal before delivery.
+- Hard turn interruption and a revocable soft interruption.
+- Background task panel: output, monitors, stop.
+- Sub-agent and teammate panel: the child's work history, mail to it, stop, restoring teammates after a restart.
+- The list of the agent's unsynced files and writing them to disk with one button.
+- Token accounting per session: input, cache write, cache read, output, and the reasoning sub-count.
+
+## Orchestration
+
+The agent distributes work across other agents:
+
+- **synchronous sub-agent** — starts, does the job and returns its report within the same turn;
+- **delegate** — works in the background and reports completion with a notification; you can message it and stop it; the hard lifetime limit is 12 hours;
+- **teammate** — a permanent participant woken by mail and alive until it is stopped explicitly; teammates of one team share a task board;
+- **completion gate** — a delegate repeats its turn until the given check command exits with zero; a supervisor agent can accept the result, send it back for rework, or stop the loop;
+- **pipeline** — a TOML-declared graph of steps with dependencies, team steps, nested pipelines and questions to the owner; a run survives a restart and resumes.
+
+A child gets an isolated session and its own virtual files layer; when needed, a separate working directory or a temporary git worktree. The child's provider, model and reasoning effort are either inherited or set explicitly, including a different provider. Every operation and parameter is described in [Agent](../tools/Agent.md).
+
+## Memory, history and context
+
+- **Memory** — curated notes in three scopes: project (shared through version control), user (shared across all projects on the machine), local (this project on this machine). At the start of every session the notes are supplied to the agent automatically.
+- **History** — a full transcript of every session on disk. The agent recovers past results from it, lists them, and carries a history slice into a new child session.
+- **Context compaction** — the older prefix is folded into a summary while the most recent messages stay verbatim. Before folding, the full history is written to an archive next to the session, and the transcript itself stays untruncated. For sub-agents automatic compaction is on, for the main session it is off and runs on demand.
+- **Virtual files layer** — the agent's edits accumulate separately from disk and reach it on sync. The layer is restored from the transcript after a restart.
+
+## Data on disk
+
+The configuration directory is `~/.kot` (overridden by `KOT_CONFIG_DIR`).
+
+```
+~/.kot/
+├── settings.json                  # settings
+├── providers.json                 # API keys
+├── shells.json                    # named shells (optional)
+├── auth/                          # subscription tokens
+├── memory/                        # notes of the user scope
+└── projects/<project-key>/
+    ├── <session>.jsonl            # session transcript
+    ├── <session>.media/           # externalized attachments
+    ├── compact-archives/          # history archives taken before compaction
+    └── sidechains/<agent>.jsonl   # sub-agent transcripts
+```
+
+The project key is derived from the repository root (or the directory when there is no repository), so sessions are bound to the project rather than to the directory of launch. The runtime and data roots are set by `KOT_RUNTIME_DIR` and `KOT_DATA_DIR`.
+
+Project and local memory notes live inside the project itself: `.kot/agent-memory` and `.kot/agent-memory-local`.
+
+## Settings
+
+`settings.json` in the configuration directory sets the default provider, the model, the login method, environment variables for child processes, context-compaction parameters, and daemon and client parameters.
+
+Useful environment variables:
+
+| Variable                                                                                    | Effect                                                 |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `KOT_CONFIG_DIR`, `KOT_RUNTIME_DIR`, `KOT_DATA_DIR`                                         | locations of the configuration, runtime and data roots |
+| `KOT_WEB_ADDR`, `KOT_WEB_WORKSPACE`, `KOT_WEB_PROVIDER`, `KOT_WEB_MODEL`, `KOT_WEB_NEW`     | values of the `kot web` options                        |
+| `KOT_GLOB_MAX_RESULTS`, `KOT_GLOB_TIMEOUT_SECONDS`, `KOT_GLOB_NO_IGNORE`, `KOT_GLOB_HIDDEN` | limits and mode of the file search                     |
+| `KOT_TASK_LIST_ID`                                                                          | the task board the session works with                  |
+| `ENABLE_TOOL_SEARCH`                                                                        | deferred-tools mode                                    |
