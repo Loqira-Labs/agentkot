@@ -37,6 +37,8 @@
 
 `Agent{list_models}` 发布 `image.options`。声明不支持的提示不会发送，仅显式提供的提示列入 `ignored`；不支持的images/mask在生成前返回类型化unsupported。没有声明时由适配器判断。原图不进行vision归一化；LocalPath从cwd解析，URL下载不携带提供商凭证，声明的MIME须匹配实际字节。
 
+对于目录中声明支持 size、format、background 和 mask 的 Gemini 图像模型，`size` 接受 `1K`、`2K`、`4K`、`8K`（正方形）或[原生宽高比表](https://aistudio.google.com/docs/image-generation#aspect-ratios-and-image-size)中的精确 WxH。默认输出为 PNG 1024×1024。生成和编辑均使用所选输出尺寸，不缩放输入。`transparent` 要求 PNG。蒙版编辑时，`images` 第一张是底图，蒙版须为与底图 EXIF 定向后尺寸相同的无损 PNG。白色强度 >127 表示可编辑区域，黑色 ≤127 保留像素；alpha 不是蒙版。其他图像作为普通参考图。仅返回最终栅格图像，不返回中间思考图像。显式提供的数量提示列入 `ignored`。
+
 订阅图像id同时由openai和openai-codex发布：有歧义时必须指定provider。两个名称连接同一Codex Images后端。声明支持background和images；订阅服务器决定单张PNG及其他参数。Direct OpenAI图像行需要API密钥。
 
 返回saved（path、bytes、mime）、usage、request_id、revised_prompt及非空ignored。未提供save_to时返回内联图像块。
