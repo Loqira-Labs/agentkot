@@ -1,5 +1,7 @@
 # Media
 
+Check `Agent{list_models}` for the target model’s `references` (formats, sources and limits). Pass the original file directly as `source: {kind: "local_path", path: "…"}`. For an upload, use the full `attachment:` handle from the same session as `path`. No frame extraction, OCR or conversion is needed.
+
 A media generation tool through configured providers via a single, provider-agnostic interface. Creates images, video, and audio (music or speech synthesis — by model kind).
 
 ## Operations
@@ -34,8 +36,24 @@ Generates images, including input-conditioned references/edits through the same 
 | `background` | string | no | absent | transparent, opaque, or auto |
 | `images` | array | no | empty | original input references: each has source and mandatory media_type |
 | `mask` | object | no | absent | original mask reference; requires at least one image |
+| `input_video` | object | no | absent | video reference for supported image models; supply `source` and `media_type` |
 
 `Agent{list_models}` publishes `image.options`. Unsupported declared hints are omitted and listed in `ignored` only when explicitly supplied; unsupported images/mask inputs return typed unsupported before generation. Undeclared rows are handled by the adapter. Originals are not vision-normalized; local paths resolve from cwd, URL inputs are fetched without provider credentials, and declared MIME must match the bytes.
+
+```json
+{
+  "operation": "generate_image",
+  "model": "<model-id>",
+  "prompt": "Draw the scene shown in the video.",
+  "input_video": {
+    "source": {
+      "kind": "local_path",
+      "path": "clip.mp4"
+    },
+    "media_type": "mp4"
+  }
+}
+```
 
 For the Gemini image model whose catalog declares size, format, background and mask, `size` accepts `1K`, `2K`, `4K`, `8K` (square) or an exact WxH from the [native aspect-ratio table](https://aistudio.google.com/docs/image-generation#aspect-ratios-and-image-size). The default is PNG 1024×1024. The size selects the output dimensions for generation and edits; inputs are never resized. `transparent` requires PNG. For masked editing, put the base image first in `images`; the mask must be a lossless PNG matching its EXIF-oriented dimensions. White intensity >127 selects editable pixels, black ≤127 preserves pixels; alpha is not the mask. Additional images are ordinary references. Only final raster parts are returned, never intermediate thought images. An explicitly supplied count is ignored by this model.
 
@@ -87,7 +105,7 @@ For a music model (`AudioGeneration`) the parameters `voice`, `speed`, and `form
 
 ## Recognition tools
 
-Alongside generation, there are two one-off recognition tools: `RecognizeImage` and `RecognizeAudio`. Each makes a single LLM call with a minimal recognition prompt, no tools, and minimal context: pass one or several images (or audio clips) plus a task, and get a direct answer. Use them when the agent needs to describe a picture, read text from it, compare pictures, or transcribe/analyze audio — without spending the main context. Operations that transform media (editing, converting, multi-step analysis with other tools) require a full subagent.
+Analyze content already in the conversation directly. Use `RecognizeImage`, `RecognizeAudio`, `RecognizeDocument` or `RecognizeVideo` for a separate analysis when requested or when the chat model cannot inspect the file. These tools return text, not a converted file.
 
 ### RecognizeImage
 
@@ -111,11 +129,51 @@ Local images are fully validated and normalized under the shared vision policy: 
 | `prompt` | string | yes | — | the recognition task; refer to clips as `audio 1`, `audio 2`, … |
 | `audio` | array | yes | — | one or more audio clips |
 
-Each element: `source`, optional `media_type` (required for `base64` / `url` / file-id sources). A local file's format is inferred from its extension (mp3/wav/flac/ogg/aac/aiff/opus/m4a) and the clip is sent inline.
+Each clip requires `source`. Specify `media_type` for non-local inputs. For raw mono PCM16 little-endian, specify `sample_rate` in Hz on the clip. Check the model’s supported range and formats, including WebM audio.
+
+### RecognizeDocument
+
+Provide `model`, `prompt` and a nonempty `documents` array. Each item takes `source`, plus `media_type` for non-local sources and an optional `filename`. Specify `provider` if the model ID is ambiguous.
+
+```json
+{
+  "model": "<model-id>",
+  "prompt": "Summarize the main findings.",
+  "documents": [
+    {
+      "source": {
+        "kind": "local_path",
+        "path": "report.pdf"
+      }
+    }
+  ]
+}
+```
+
+### RecognizeVideo
+
+Provide `model`, `prompt` and a nonempty `videos` array. Each item takes `source`, plus `media_type` for non-local sources and an optional `filename`. Specify `provider` if the model ID is ambiguous.
+
+```json
+{
+  "model": "<model-id>",
+  "prompt": "Describe the sequence of events.",
+  "videos": [
+    {
+      "source": {
+        "kind": "local_path",
+        "path": "clip.mp4"
+      }
+    }
+  ]
+}
+```
+
+Video support depends on the route. For OpenAI video analysis select `openai` with an API key, not `openai-codex`. In a restored session where a recognition tool is not in the initial tool list, inspect its schema with `Tools{inspect}` and call it with `Tools{invoke}`.
 
 ### Recognition behavior
 
-- Model resolution: the model must be a chat-kind model with the required input modality (image or audio) and text output. An unsuitable model gives an error with the list of suitable ones; an unknown id is passed verbatim only under an explicit `provider`. Discover candidates through `Agent{list_models}`.
+- Model resolution: the model must be a chat-kind model with the required input modality (image, audio, document or video) and text output. An unsuitable model gives an error with the list of suitable ones; an unknown id is passed verbatim only under an explicit `provider`. Discover candidates through `Agent{list_models}`.
 - A local file is read through the session's virtual file view: a staged (not yet synced) file version and staged deletions are honored.
 - The result is a typed summary: `answer` (the model's text), `usage`, `request_id`, and on failure an `error` with a `code` (`abort`, `rate_limit`, `truncated`, `refusal`, `empty_response`, `incomplete_stream`, …). A partial answer and usage are preserved on any failure.
 - Recognition tokens are folded into the session usage ledger.
@@ -158,11 +216,13 @@ Transcribing a local recording:
 | `anthropic_file` | `id` | the file identifier on the Anthropic side |
 | `openai_file` | `id` | the file identifier on the OpenAI side |
 | `google_file` | `uri`, `mime_type` | a reference to a Google file and its type |
+| `mini_max_file` | `id` | MiniMax video file ID for `RecognizeVideo` |
 | `s3_uri` | `uri` | the object address in S3 |
 | `gcs_uri` | `uri` | the object address in Google Cloud Storage |
-| `local_path` | `path` | a path on disk; a relative path is resolved from the session working directory |
+| `local_path` | `path` | a path on disk; a relative path is resolved from the session working directory  / `attachment:<sha256>` |
 | `bytes` | `data`, `mime` | base64 content and its type |
-- Declared image types: `png`, `jpeg`, `gif`, `webp`, `heic`, `heif`, `avif`, `bmp`. Declared video types: `mp4`, `mov`, `avi`, `mpeg`, `mpg`, `webm`, `flv`, `wmv`, `3gpp`. Audio formats: `mp3`, `wav`, `flac`, `ogg`, `aac`, `aiff`, `opus`, `pcm16`, `mp4audio`, `m4a`.
+
+- Declared image types: `png`, `jpeg`, `gif`, `webp`, `heic`, `heif`, `avif`, `bmp`. Declared video types: `mp4`, `mov`, `avi`, `mpeg`, `mpg`, `webm`, `flv`, `wmv`, `3gpp`, `mkv`. Audio formats: `mp3`, `wav`, `flac`, `ogg`, `aac`, `aiff`, `opus`, `pcm16`, `mp4audio`, `m4a`, `webm`.
 - `save_to` is resolved relative to the session working directory. A directory (or a path without an extension) receives a generated name of the form `image-1.png`, `video-1.mp4`, `audio-1.wav`; with several images and an explicit name base an index is added: `art-1.png`, `art-2.png`.
 - File writing is atomic (with fsync), parent directories are created automatically.
 - Without `save_to`, the image is returned inline. The inline-image budget is 8 blocks per call; images beyond the budget are written to disk and returned as paths, never discarded. An inline image is passed as is at a maximum side of no more than 2000 pixels; an excessively elongated one is cut into tiles at native resolution, the rest is squeezed under the boundary.

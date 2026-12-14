@@ -1,5 +1,7 @@
 # Media
 
+通过 `Agent{list_models}` 查看目标模型的 `references`（格式、来源和限制）。用 `source: {kind: "local_path", path: "…"}` 直接传入原文件。对于已上传的附件，将同一会话中的完整 `attachment:` 引用填入 `path`。无需预先提取视频帧、识别文字或转换格式。
+
 通过配置的提供商、经由单一且与提供商无关的接口生成媒体的工具。创建图像、视频和音频（音乐或语音合成——由模型种类决定）。
 
 ## 操作
@@ -34,8 +36,24 @@
 | `background` | string | no | 无 | transparent、opaque或auto |
 | `images` | array | no | 空 | 原始输入引用；每项包含source和必填media_type |
 | `mask` | object | no | 无 | 原始蒙版引用；至少需要一张输入图像 |
+| `input_video` | object | 否 | 无 | 支持视频参考的图像模型可用；指定 `source` 和 `media_type` |
 
 `Agent{list_models}` 发布 `image.options`。声明不支持的提示不会发送，仅显式提供的提示列入 `ignored`；不支持的images/mask在生成前返回类型化unsupported。没有声明时由适配器判断。原图不进行vision归一化；LocalPath从cwd解析，URL下载不携带提供商凭证，声明的MIME须匹配实际字节。
+
+```json
+{
+  "operation": "generate_image",
+  "model": "<model-id>",
+  "prompt": "绘制视频中的场景。",
+  "input_video": {
+    "source": {
+      "kind": "local_path",
+      "path": "clip.mp4"
+    },
+    "media_type": "mp4"
+  }
+}
+```
 
 对于目录中声明支持 size、format、background 和 mask 的 Gemini 图像模型，`size` 接受 `1K`、`2K`、`4K`、`8K`（正方形）或[原生宽高比表](https://aistudio.google.com/docs/image-generation#aspect-ratios-and-image-size)中的精确 WxH。默认输出为 PNG 1024×1024。生成和编辑均使用所选输出尺寸，不缩放输入。`transparent` 要求 PNG。蒙版编辑时，`images` 第一张是底图，蒙版须为与底图 EXIF 定向后尺寸相同的无损 PNG。白色强度 >127 表示可编辑区域，黑色 ≤127 保留像素；alpha 不是蒙版。其他图像作为普通参考图。仅返回最终栅格图像，不返回中间思考图像。显式提供的数量提示列入 `ignored`。
 
@@ -87,7 +105,7 @@
 
 ## 识别工具
 
-除了生成之外，还有两个一次性识别工具：`RecognizeImage` 和 `RecognizeAudio`。每个工具都以最小的识别提示词进行一次 LLM 调用，不使用工具、占用最少的上下文：传入一张或多张图片（或音频片段）以及任务，即可获得直接的答案。当代理需要描述图片、读取其中的文字、比较图片或转录/分析音频时使用它们——无需消耗主上下文。转换媒体的操作（编辑、转换、使用其他工具的多步骤分析）需要完整的子代理。
+如果对话中已有附件内容，直接分析即可。用户要求单独分析或当前模型无法读取文件时，使用 `RecognizeImage`、`RecognizeAudio`、`RecognizeDocument` 或 `RecognizeVideo`。这些工具返回文本，而不是转换后的文件。
 
 ### RecognizeImage
 
@@ -111,11 +129,51 @@
 | `prompt` | string | yes | — | 识别任务；用 `audio 1`、`audio 2`、… 引用片段 |
 | `audio` | array | yes | — | 一个或多个音频片段 |
 
-每个元素：`source`、可选的 `media_type`（`base64` / `url` / file-id 来源必填）。本地文件的格式由扩展名推断（mp3/wav/flac/ogg/aac/aiff/opus/m4a），片段以内联方式发送。
+每个音频片段都需要 `source`，非本地来源还需指定 `media_type`。对于原始单声道小端 PCM16，在 `audio` 数组的对应元素中指定 `sample_rate`（Hz）。采样率范围和 WebM 支持情况见模型卡。
+
+### RecognizeDocument
+
+必填字段为 `model`、`prompt` 和非空数组 `documents`。每项都要提供 `source`，非本地来源还需指定 `media_type`。`filename` 可选。若多个提供商使用相同的模型 ID，请指定 `provider`。
+
+```json
+{
+  "model": "<model-id>",
+  "prompt": "概括报告的主要结论。",
+  "documents": [
+    {
+      "source": {
+        "kind": "local_path",
+        "path": "report.pdf"
+      }
+    }
+  ]
+}
+```
+
+### RecognizeVideo
+
+必填字段为 `model`、`prompt` 和非空数组 `videos`。每项都要提供 `source`，非本地来源还需指定 `media_type`。`filename` 可选。若多个提供商使用相同的模型 ID，请指定 `provider`。
+
+```json
+{
+  "model": "<model-id>",
+  "prompt": "按顺序描述视频中的事件。",
+  "videos": [
+    {
+      "source": {
+        "kind": "local_path",
+        "path": "clip.mp4"
+      }
+    }
+  ]
+}
+```
+
+视频支持取决于接入方式。通过 OpenAI 分析视频时，请选择使用 API 密钥的 `openai`，而非 `openai-codex`。恢复会话后，如果初始工具列表中没有所需的识别工具，请通过 `Tools{inspect}` 查看其参数，再通过 `Tools{invoke}` 调用。
 
 ### 识别行为
 
-- 模型解析：需要具有所需输入模态（图像或音频）和文本输出的聊天类模型。不合适的模型会报错并给出合适模型的列表；未知标识符仅在显式指定 `provider` 时原样传递。通过 `Agent{list_models}` 发现候选模型。
+- 模型解析：需要具有所需输入模态（图像、音频、文档或视频）和文本输出的聊天类模型。不合适的模型会报错并给出合适模型的列表；未知标识符仅在显式指定 `provider` 时原样传递。通过 `Agent{list_models}` 发现候选模型。
 - 本地文件通过会话的虚拟文件视图读取：已暂存（尚未同步）的文件版本和暂存删除都会被遵守。
 - 结果是类型化的摘要：`answer`（模型的文本）、`usage`、`request_id`，失败时还有带 `code` 的 `error`（`abort`、`rate_limit`、`truncated`、`refusal`、`empty_response`、`incomplete_stream`、…）。任何失败时都会保留部分答案和 usage。
 - 识别 token 会计入会话使用量账本。
@@ -158,11 +216,13 @@
 | `anthropic_file` | `id` | Anthropic 一侧的文件标识符 |
 | `openai_file` | `id` | OpenAI 一侧的文件标识符 |
 | `google_file` | `uri`, `mime_type` | 对 Google 文件的引用及其类型 |
+| `mini_max_file` | `id` | 用于 `RecognizeVideo` 的 MiniMax 视频文件 ID |
 | `s3_uri` | `uri` | S3 中的对象地址 |
 | `gcs_uri` | `uri` | Google Cloud Storage 中的对象地址 |
-| `local_path` | `path` | 磁盘上的路径；相对路径从会话工作目录解析 |
+| `local_path` | `path` | 磁盘上的路径；相对路径从会话工作目录解析  / `attachment:<sha256>` |
 | `bytes` | `data`, `mime` | base64 内容及其类型 |
-- 声明的图像类型：`png`、`jpeg`、`gif`、`webp`、`heic`、`heif`、`avif`、`bmp`。声明的视频类型：`mp4`、`mov`、`avi`、`mpeg`、`mpg`、`webm`、`flv`、`wmv`、`3gpp`。音频格式：`mp3`、`wav`、`flac`、`ogg`、`aac`、`aiff`、`opus`、`pcm16`、`mp4audio`、`m4a`。
+
+- 声明的图像类型：`png`、`jpeg`、`gif`、`webp`、`heic`、`heif`、`avif`、`bmp`。声明的视频类型：`mp4`、`mov`、`avi`、`mpeg`、`mpg`、`webm`、`flv`、`wmv`、`3gpp`、`mkv`。音频格式：`mp3`、`wav`、`flac`、`ogg`、`aac`、`aiff`、`opus`、`pcm16`、`mp4audio`、`m4a`、`webm`。
 - `save_to` 相对于会话工作目录解析。目录（或无扩展名的路径）会获得形如 `image-1.png`、`video-1.mp4`、`audio-1.wav` 的生成名称；多张图像且显式指定名称基时，会添加索引：`art-1.png`、`art-2.png`。
 - 文件写入是原子的（带 fsync），父目录会自动创建。
 - 没有 `save_to` 时，图像以内联方式返回。内联图像预算为每次调用 8 个块；超出预算的图像会写入磁盘并以路径返回，绝不会被丢弃。内联图像以最长边不超过 2000 像素的原样传递；过度拉长的图像会在原生分辨率下切成小块，其余部分被压缩到边界以内。

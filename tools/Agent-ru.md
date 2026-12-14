@@ -189,7 +189,7 @@ depends_on = ["approve"]
 | operation | string | да | — | `"list_models"` |
 | provider | string | нет | все провайдеры | фильтр по зарегистрированному имени провайдера |
 
-Возвращает `models_listed`: `provider`, `providers` (по провайдеру: `name`, `is_default`, `spawnable`, `models`), `reason`/`known_providers` (при мягком промахе по неизвестному фильтру). Карточка модели: `id`, `display_name`, `kind`, `for_chat`, `context_window`, `max_output_tokens`, `family`, `input_modalities`, `output_modalities`, `reasoning`, `tools`, `streaming`, `structured_outputs`, `preview`, `video` (объявленные задачи/опции), `image` (объявленные опции), `notes`.
+Возвращает `models_listed`: `provider`, `providers` (по провайдеру: `name`, `is_default`, `spawnable`, `models`), `reason`/`known_providers` (при мягком промахе по неизвестному фильтру). Карточка модели: `id`, `display_name`, `kind`, `for_chat`, `context_window`, `max_output_tokens`, `family`, `references`, `input_modalities`, `output_modalities`, `reasoning`, `tools`, `streaming`, `structured_outputs`, `preview`, `video` (объявленные задачи/опции), `image` (объявленные опции), `notes`.
 
 Только модель с `for_chat: true` может вести агентскую сессию; карточка с `for_chat: false` — это медиа/эмбеддинг-строка, генерируемая через инструмент Media.
 
@@ -198,6 +198,8 @@ depends_on = ["approve"]
 Читает актуальное состояние модели вызывающей сессии. Параметров нет.
 
 Возвращает `current_model`: `provider`, `model`, `effort`, `routing_version`, `capabilities` (контекстное окно, максимум выходных токенов, входные модальности, наличие рассуждений), `frozen_head_format_version`, `frozen_head_digest`, `coordinator_generation`, `coordinator_next_seq`, `pending` (упорядоченные ожидающие изменения).
+
+`capabilities.references` показывает источники, форматы и остаток лимитов текущей сессии. Сжатие освобождает квоту вложений, исключённых из активного контекста. Закреплённые сообщения и сохранённый хвост продолжают учитываться. Для отдельного вызова инструмента используйте `references` целевой модели из `list_models`.
 
 Ограничения: операция доступна, когда сессия публикует своё состояние; иначе возвращается ошибка.
 

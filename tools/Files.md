@@ -20,6 +20,9 @@ Reads a file or directory. The result format depends on the path type: text file
 | depth | integer or string | no | 1 | recursion depth when reading a directory; maximum 64 |
 | view | string | no | skeleton for code | full, skeleton, or symbols (for code files) |
 | symbol | string | no | — | name of a code-file symbol to read in full |
+| sample_rate | integer | PCM only | — | sample rate in Hz for raw mono PCM16 LE |
+
+`read` can send images, PDF and Office documents, audio and video to the current model. Check `Agent{current_model}` → `capabilities.references` for accepted formats and remaining capacity. For separate analysis with another model, pass the original path to the appropriate [recognition tool](Media.md).
 
 A text file is returned with line numbering: each line is prefixed with a right-aligned number (width at least 6 characters) and a tab character. The result contains the path, the content, the number of lines in the slice, the number of the first line of the slice, and the total number of lines in the file. An empty file returns a message that the file is empty; an offset beyond the end of the file returns an out-of-range message.
 
@@ -126,7 +129,7 @@ The virtual layer is kept in memory and disappears on restart. At session start 
 
 An external change to a file present in the agent's memory is delivered to the agent as a file-changed notification after 250 ms debouncing. The agent's own sync does not produce such a notification.
 
-Read limits: a full text read and a notebook read are limited to 256 KB (an explicit `limit` disables the limit for text); a structural code read is limited to 4 MB; the final read result is limited to 262144 characters with truncation at a line boundary. Editing a file larger than 1 GiB is rejected. Reading binary files is rejected by a list of extensions, and for unlisted formats a NUL-byte check is performed. Reading PDF is rejected. Device paths and UNC paths are handled without filesystem access.
+Read limits: a full text read and a notebook read are limited to 256 KB (an explicit `limit` disables the limit for text); a structural code read is limited to 4 MB; the final read result is limited to 262144 characters with truncation at a line boundary. Editing a file larger than 1 GiB is rejected. Unsupported binary formats are rejected. Device paths and UNC paths are handled without filesystem access.
 
 ## Examples
 

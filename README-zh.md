@@ -161,8 +161,11 @@ kot web --workspace C:\projects\my-app    # 直接在项目目录中打开
 | [Memory](tools/Memory-zh.md)           | 带作用域的持久笔记、搜索以及会话开始时的自动预取                               |
 | [History](tools/History-zh.md)         | 读取已记录的历史、恢复过往结果、用于启动子智能体的历史切片、上下文压缩         |
 | [Media](tools/Media-zh.md)             | 通过已配置模型生成图像、视频、音乐和语音                                       |
+| [RecognizeImage · RecognizeAudio · RecognizeDocument · RecognizeVideo](tools/Media-zh.md) | 分析原始图片、音频、文档和视频 |
 | [Tools](tools/Tools-zh.md)             | 管理智能体自己的工具集：添加、移除、搜索、调用                                 |
 | [cli-wrapper](tools/cli-wrapper-zh.md) | 把任意 CLI 脚本变成强类型智能体工具，包括由常驻进程支撑的                      |
+
+在网页聊天中，可点击回形针、拖放文件或从剪贴板粘贴附件。支持的格式取决于当前模型和提供商。
 
 ## 基准测试
 

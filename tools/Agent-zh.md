@@ -189,7 +189,7 @@ depends_on = ["approve"]
 | operation | string | yes | — | `"list_models"` |
 | provider | string | no | all providers | 按注册的提供方名称过滤 |
 
-返回 `models_listed`：`provider`、`providers`（每个提供方：`name`、`is_default`、`spawnable`、`models`）、`reason`/`known_providers`（来自未知过滤器的软未命中时）。模型卡：`id`、`display_name`、`kind`、`for_chat`、`context_window`、`max_output_tokens`、`family`、`input_modalities`、`output_modalities`、`reasoning`、`tools`、`streaming`、`structured_outputs`、`preview`、`video`（声明的任务/选项）、`image`（声明的选项）、`notes`。
+返回 `models_listed`：`provider`、`providers`（每个提供方：`name`、`is_default`、`spawnable`、`models`）、`reason`/`known_providers`（来自未知过滤器的软未命中时）。模型卡：`id`、`display_name`、`kind`、`for_chat`、`context_window`、`max_output_tokens`、`family`、`references`、`input_modalities`、`output_modalities`、`reasoning`、`tools`、`streaming`、`structured_outputs`、`preview`、`video`（声明的任务/选项）、`image`（声明的选项）、`notes`。
 
 只有 `for_chat: true` 的模型能驱动代理会话；`for_chat: false` 的卡是媒体/嵌入行，通过 Media 工具生成。
 
@@ -198,6 +198,8 @@ depends_on = ["approve"]
 读取调用会话当前的模型状态。无参数。
 
 返回 `current_model`：`provider`、`model`、`effort`、`routing_version`、`capabilities`（上下文窗口、最大输出令牌、输入模态、是否存在推理）、`frozen_head_format_version`、`frozen_head_digest`、`coordinator_generation`、`coordinator_next_seq`、`pending`（有序的待定变更）。
+
+`capabilities.references` 显示当前会话支持的来源、格式和剩余配额。压缩会释放已移出活动上下文的附件配额；固定消息和保留的最近消息仍占用配额。单独调用工具时，请查看 `list_models` 中目标模型的 `references`。
 
 约束：该操作在会话发布其状态时可用；否则返回错误。
 

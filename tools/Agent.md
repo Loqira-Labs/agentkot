@@ -189,7 +189,7 @@ Parameters:
 | operation | string | yes | — | `"list_models"` |
 | provider | string | no | all providers | filter by a registered provider name |
 
-Returns `models_listed`: `provider`, `providers` (per provider: `name`, `is_default`, `spawnable`, `models`), `reason`/`known_providers` (on a soft miss from an unknown filter). The model card: `id`, `display_name`, `kind`, `for_chat`, `context_window`, `max_output_tokens`, `family`, `input_modalities`, `output_modalities`, `reasoning`, `tools`, `streaming`, `structured_outputs`, `preview`, `video` (declared tasks/options), `image` (declared options), `notes`.
+Returns `models_listed`: `provider`, `providers` (per provider: `name`, `is_default`, `spawnable`, `models`), `reason`/`known_providers` (on a soft miss from an unknown filter). The model card: `id`, `display_name`, `kind`, `for_chat`, `context_window`, `max_output_tokens`, `family`, `references`, `input_modalities`, `output_modalities`, `reasoning`, `tools`, `streaming`, `structured_outputs`, `preview`, `video` (declared tasks/options), `image` (declared options), `notes`.
 
 Only a model with `for_chat: true` can drive an agent session; a card with `for_chat: false` is a media/embedding row, generated through the Media tool.
 
@@ -198,6 +198,8 @@ Only a model with `for_chat: true` can drive an agent session; a card with `for_
 Reads the calling session's current model state. No parameters.
 
 Returns `current_model`: `provider`, `model`, `effort`, `routing_version`, `capabilities` (context window, max output tokens, input modalities, presence of reasoning), `frozen_head_format_version`, `frozen_head_digest`, `coordinator_generation`, `coordinator_next_seq`, `pending` (ordered pending changes).
+
+`capabilities.references` reports supported sources, formats and remaining limits for this session. Compaction releases capacity for attachments removed from the active context. Pinned messages and the retained tail still count. For a separate tool call, use the target model’s `references` from `list_models`.
 
 Constraints: the operation is available when the session publishes its state; otherwise an error is returned.
 
