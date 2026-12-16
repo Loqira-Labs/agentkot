@@ -10,6 +10,8 @@ Scopes:
 | user | `<config_home>/memory` | machine-wide notes, shared across all projects and sessions |
 | local | `KOT_REMOTE_MEMORY_DIR`, or `<project_root>/.kot/agent-memory-local` | notes of this project on this machine; so that they do not enter version control, the directory is added to the repository ignore rules |
 
+Every operation also takes the optional `project_root` — an absolute path to an existing directory of another project. With `scope` `project` or `local` the operation works on that project's store exactly at `<project_root>/.kot/agent-memory` or `<project_root>/.kot/agent-memory-local` (`KOT_REMOTE_MEMORY_DIR` does not apply); the store directory and its `MEMORY.md` are created on the first write. `project_root` with `scope: "user"`, a relative path or a missing directory is an error.
+
 ## Operations
 
 ### read
@@ -83,7 +85,7 @@ Returns `scope`, `query`, and `hits` — matches in descending order of relevanc
 - Records are read and overwritten in a serialized manner per scope directory: a lock protects both the note files and the shared index, including across different sessions and processes working with the same scope.
 - Prefetch: at session start, the notes are fed to the model as a system message, without calling the `list`/`read` operations. The `user` scope is fed with full note bodies and without a volume limit. The `project` and `local` scopes are fed only with hook lines — the body of such a note is read on demand by the `read` operation. A failure to load one scope does not interrupt session start.
 - The maximum result size of an operation is 25 000 characters. The stored notes are not modified by this.
-- Content rules: store only knowledge worth carrying into a future session. It is forbidden to store secrets, progress and status logs, transient facts, and what is cheaply recoverable from code, git, or the current conversation. For the `user` scope — only universal behavioral rules that apply in any session and project, with the `feedback` classification. Pick the narrowest suitable scope and verify recalled facts against current sources.
+- Content rules: store only knowledge worth carrying into a future session. It is forbidden to store secrets, progress and status logs, transient facts, and what is cheaply recoverable from code, git, or the current conversation. The `user` scope holds only universal notes that apply in any project, written on the user's instruction or with the user's permission. Pick the narrowest suitable scope and verify recalled facts against current sources.
 
 ## Examples
 
@@ -91,6 +93,12 @@ Writing a project note:
 
 ```json
 {"operation": "write", "scope": "project", "name": "build-commands", "description": "Project build and gate commands", "kind": "project", "content": "Build: cargo build. Gate: cargo test && cargo clippy."}
+```
+
+Writing a note into another project's store:
+
+```json
+{"operation": "write", "scope": "project", "project_root": "C:/work/other-project", "name": "api-auth", "description": "How the API authenticates", "kind": "reference", "content": "Bearer tokens from the auth service; refresh every 10 minutes."}
 ```
 
 Reading a note:

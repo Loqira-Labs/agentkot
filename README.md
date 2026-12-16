@@ -161,7 +161,7 @@ Agent tools — every row leads to the full description: operations, parameters,
 | [Memory](tools/Memory.md)           | durable notes with scopes, search and automatic prefetch at session start                                              |
 | [History](tools/History.md)         | reading the recorded history, recovering past results, a history slice for launching a child, context compaction       |
 | [Media](tools/Media.md)             | image, video, music and speech generation through the configured models                                                |
-| [RecognizeImage · RecognizeAudio · RecognizeDocument · RecognizeVideo](tools/Media.md) | analyze original images, audio clips, documents and videos |
+| [Recognize](tools/Media.md#recognize) | analyze original images, audio clips, documents and videos |
 | [Tools](tools/Tools.md)             | managing the agent's own tool set: add, remove, search, invoke                                                         |
 | [cli-wrapper](tools/cli-wrapper.md) | turning any CLI script into a typed agent tool, including one backed by a resident process                             |
 

@@ -10,6 +10,8 @@
 | user | `<config_home>/memory` | 机器级笔记，跨所有项目和会话共享 |
 | local | `KOT_REMOTE_MEMORY_DIR`，或 `<project_root>/.kot/agent-memory-local` | 本项目在这台机器上的笔记；为避免进入版本控制，该目录会被加入仓库的忽略规则 |
 
+每个操作还接受可选的 `project_root`——另一个项目已存在目录的绝对路径。当 `scope` 为 `project` 或 `local` 时，操作恰好作用于该项目的存储 `<project_root>/.kot/agent-memory` 或 `<project_root>/.kot/agent-memory-local`（不适用 `KOT_REMOTE_MEMORY_DIR`）；存储目录及其 `MEMORY.md` 在首次写入时创建。`project_root` 与 `scope: "user"` 同用、相对路径或不存在的目录都会报错。
+
 ## 操作
 
 ### read
@@ -83,7 +85,7 @@ slug 约束：名称必须是字符 `[A-Za-z0-9._-]` 构成的单一主干，不
 - 记录按作用域目录以串行方式读取和覆盖：锁同时保护笔记文件和共享索引，包括跨不同的会话和处理同一作用域的进程。
 - 预加载：会话开始时，笔记作为系统消息提供给模型，而不调用 `list`/`read` 操作。`user` 作用域以完整笔记正文提供，且没有容量限制。`project` 和 `local` 作用域仅提供索引行——这类笔记的正文由 `read` 操作按需读取。加载某一个作用域失败不会中断会话启动。
 - 一次操作的最大结果大小为 25 000 个字符。已存储的笔记不会因此被修改。
-- 内容规则：只存储值得带入未来会话的知识。禁止存储密钥、进度和状态日志、临时事实，以及可以从代码、git 或当前对话中廉价恢复的内容。对于 `user` 作用域——只存储适用于任何会话和项目的通用行为规则，并使用 `feedback` 分类。选择最窄的合适作用域，并根据当前来源核实回忆的事实。
+- 内容规则：只存储值得带入未来会话的知识。禁止存储密钥、进度和状态日志、临时事实，以及可以从代码、git 或当前对话中廉价恢复的内容。对于 `user` 作用域——只存储适用于任何项目的通用笔记，并且仅在用户指示或许可下写入。选择最窄的合适作用域，并根据当前来源核实回忆的事实。
 
 ## 示例
 
@@ -91,6 +93,12 @@ slug 约束：名称必须是字符 `[A-Za-z0-9._-]` 构成的单一主干，不
 
 ```json
 {"operation": "write", "scope": "project", "name": "build-commands", "description": "项目构建与门禁命令", "kind": "project", "content": "构建：cargo build。门禁：cargo test && cargo clippy。"}
+```
+
+向另一个项目的存储写入笔记：
+
+```json
+{"operation": "write", "scope": "project", "project_root": "C:/work/other-project", "name": "api-auth", "description": "API 如何进行认证", "kind": "reference", "content": "使用认证服务签发的 Bearer 令牌；每 10 分钟刷新一次。"}
 ```
 
 读取一条笔记：

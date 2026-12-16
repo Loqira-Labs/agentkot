@@ -143,32 +143,33 @@
 
 ### Shell 选择
 
-工具在内部按名称选择终端。默认名称：Windows 上 — `pwsh`（PowerShell）和 `cmd`（cmd.exe）；POSIX 上 — `bash` 和 `sh`。
+工具在内部按名称选择终端。默认名称：Windows 上 — `powershell`（Windows PowerShell 5.1，`powershell.exe`）、`pwsh`（PowerShell 7，`pwsh.exe`）和 `cmd`（cmd.exe）；POSIX 上 — `bash` 和 `sh`。
 
 自定义命名的 shell 由可选文件 `<config_directory>/shells.json` 定义 — 一个 JSON 记录数组：
 
 | 字段 | 类型 | 必填 | 含义 |
 |---|---|---|---|
 | name | string | yes | 在 `shell` 参数中给出的名称；大小写不敏感地唯一；以系统 shell 命名的记录会覆盖它 |
-| kind | string | yes | 语法系列：`bash`、`sh`、`pwsh` 或 `cmd` — 决定启动参数、输出解码和退出码解释 |
+| kind | string | yes | shell 系列：`bash`、`sh`、`powershell`（Windows PowerShell 5.1）、`pwsh`（PowerShell 7）或 `cmd` — 决定启动参数、输出解码和退出码解释 |
 | program | string | no | 解释器的显式路径；作为磁盘路径检查，不为其做 `PATH` 搜索。无此字段时，解释器按该系列的标准名称在 `PATH` 中查找。指定的路径在磁盘上不存在时，选择时即为错误，不会用其他 shell 替代 |
-| edition | string | no | 用于 `pwsh` 系列：`desktop`（PowerShell 5.1）或 `core`（PowerShell 7+）；无此字段时按文件名确定版本 |
 | default | boolean | no | 将此 shell 设为系统默认值（仅一个）；来自 `set_default_shell` 的会话默认值优先级更高 |
+
+未知字段会被拒绝。
 
 ```json
 [
   { "name": "git-bash", "kind": "bash", "program": "C:/Program Files/Git/bin/bash.exe" },
-  { "name": "ps5", "kind": "pwsh", "program": "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe", "edition": "desktop" }
+  { "name": "ps-portable", "kind": "pwsh", "program": "D:/tools/pwsh/pwsh.exe" }
 ]
 ```
 
 若该文件缺失 — 只有系统 shell 可用。解析出错的文件不会中止启动：打印警告，系统 shell 仍然可用。
 
-`run` 和 `shell_open` 的解析优先级：调用中的名称（`shell`）→ 会话默认值（通过 `set_default_shell` 切换）→ 系统默认值。系统默认值：Windows 上 — `pwsh`（依次查找 `pwsh`、`powershell`、再是 Linux 回退路径），POSIX 上 — `bash` 并回退到 `sh`。`cmd` 只能通过显式名称到达，绝不会被自动选中。
+`run` 和 `shell_open` 的解析优先级：调用中的名称（`shell`）→ 会话默认值（通过 `set_default_shell` 切换）→ 系统默认值。系统默认值：Windows 上 — 找到 PowerShell 7 时为 `pwsh`，否则为 `powershell`；POSIX 上 — `bash`。`cmd` 只能通过显式名称到达，绝不会被自动选中。
 
 选择通过不启动进程的探测完成；结果按进程记忆化。解释器缺失，或配置的路径在磁盘上不存在，是错误；不会静默替换为其他 shell。
 
-命令启动参数：bash/sh — `-c <command>`；PowerShell（两个版本）— `-NoProfile -NonInteractive -Command <command>`；cmd — `/C <command>`。
+命令启动参数：bash/sh — `-c <command>`；PowerShell（两种）— `-NoProfile -NonInteractive -Command <command>`；cmd — `/C chcp 65001>nul & cmd /S /C "<command>"`（命令原样在切换后启动的嵌套 cmd 中运行）。执行命令前，PowerShell 将控制台和管道的输出编码切换为无 BOM 的 UTF-8，cmd 将代码页切换为 UTF-8，因此它们自身的输出以及它们运行的原生程序的输出都以 UTF-8 到达；Windows PowerShell 5.1 还会让 `Get-Content` 将无 BOM 文件按 UTF-8 读取。命令文本本身及其退出码不变。
 
 ### 超时与退出码
 
@@ -180,7 +181,7 @@
 
 退出码的解释取决于 shell。bash：`grep`/`rg` 返回码 1 — “未找到匹配”（不是错误），码 2 及以上 — 错误；`diff` 返回码 1 — “文件不同”（不是错误），码 2 及以上 — 错误。PowerShell：`grep`/`rg`/`findstr` 返回码 1 — “未找到匹配”；`robocopy` — 位字段（0 — “已同步”，1–7 — “文件已复制”，8 及以上 — 错误）。cmd：只有默认规则 — 码 0 为成功。在所有其他情况下，仅码 0 算作成功。
 
-输出解码取决于 shell：PowerShell Desktop（5.1）产生 UTF-16 LE（通过 BOM 或 NUL 字节的存在识别）并将 `\r\n` 规范化为 `\n`；PowerShell Core（7+）以及 bash/sh/cmd — UTF-8，对无效字节有损。
+输出解码取决于 shell：Windows PowerShell 5.1 的输出在带有 BOM 或 NUL 字节时按 UTF-16 LE 解码，否则按 UTF-8 解码，并将 `\r\n` 规范化为 `\n`；PowerShell 7 以及 bash/sh/cmd — UTF-8，对无效字节有损。
 
 ### 后台任务
 
@@ -220,7 +221,7 @@
 
 ### 交互式会话
 
-会话是伪终端（Windows 上为 ConPTY，POSIX 上为 pty）中的一个活的解释器进程，尺寸为 50 行 × 200 列。启动：bash/sh — `-i`，PowerShell — `-NoLogo`，cmd — 无标志。默认最多允许 16 个并发会话。
+会话是伪终端（Windows 上为 ConPTY，POSIX 上为 pty）中的一个活的解释器进程，尺寸为 50 行 × 200 列。启动：bash/sh — `-i`，PowerShell — `-NoLogo -NoExit -Command <UTF-8 输出前导>`，cmd — `/K chcp 65001>nul`。默认最多允许 16 个并发会话。
 
 状态（工作目录、环境变量和 shell 变量、已激活的虚拟环境）在命令之间保留 — 会话正是为此而存在。
 

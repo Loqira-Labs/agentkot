@@ -19,11 +19,11 @@ Parameters:
 | model | string | no | inherited | model override: alias `sonnet`/`opus`/`haiku` or a canonical id |
 | provider | string | no | inherited | provider override (registered name) |
 | effort | string | no | inherited | reasoning effort: `off`/`low`/`medium`/`high`/`xhigh`/`max` |
-| isolation | string | no | — | `"worktree"` or `"remote"`; `remote` is unavailable |
+| isolation | string | no | — | `"worktree"` — a temporary git worktree (see "Isolation") |
 | cwd | string | no | inherited | absolute path of the child's working directory |
 | seed_history | string | no | — | one-shot `fork_id` from `History{fork}`; alias `fork_from` |
 
-Returns a `completed` result: `agent_id`, `agent_type`, `content` (the text blocks of the report), `total_tool_use_count`, `total_duration_ms`, `total_tokens`, `usage` (four token counters), `prompt`, `worktree_path`/`worktree_branch` (if a worktree is kept), `transcript_path` (path to the child's full transcript). If the child returns no text, a no-output marker and the transcript path are substituted.
+Returns a `completed` result: `agent_id`, `agent_type`, `content` (the text blocks of the report), `total_tool_use_count`, `total_duration_ms`, `total_tokens`, `usage` (four token counters), `prompt`, `worktree_path`/`worktree_branch` (if a worktree remains on disk) and `worktree_error` (if its removal failed), `transcript_path` (path to the child's full transcript). If the child returns no text, a no-output marker and the transcript path are substituted.
 
 Constraints: blocks the parent's turn until the child completes. The child's intermediate tool calls do not appear in the parent's transcript.
 
@@ -60,7 +60,7 @@ Parameters:
 | name | string | yes | — | addressable name (mailbox key) |
 | team_name | string | no | no team | the team the teammate joins |
 | mode | string | no | — | only `"plan"` — enter planning mode |
-| isolation | string | no | — | `"worktree"` or `"remote"`; `remote` is unavailable |
+| isolation | string | no | — | `"worktree"` — the teammate's own temporary git worktree (see "Isolation") |
 | seed_history | string | no | — | one-shot `fork_id`; alias `fork_from` |
 
 Returns `teammate_spawned`: `agent_id`, `session_id` (the teammate's session identifier), `name`, `team_name`.
@@ -251,8 +251,7 @@ One-shot types: `Explore` and `Planner`. For `arbiter`, a judging instruction is
 
 ### Isolation
 
-- `isolation:"worktree"` — a temporary git worktree over the git CLI from the session `cwd` repository's HEAD; directory `<temp>/kot-agent-worktrees/agent-wt-<id8>`, branch `agent/<id8>`; this directory becomes the child's working directory. On completion the cleanup is idempotent: with no changes the worktree is removed, with changes it is kept and reported in the output.
-- `isolation:"remote"` — unavailable; the call returns an error.
+- `isolation:"worktree"` — a temporary git worktree over the git CLI from the session `cwd` repository's HEAD; directory `<runtime_dir>/worktrees/agent-wt-<id8>` (the runtime directory of the KOT host), branch `agent/<id8>`; this directory becomes the child's working directory. When the child ends (for a teammate — at `stop` or the lead's close), the cleanup is idempotent: a worktree without changes — including one whose branch you have already merged — is removed together with its branch; a worktree with changes is kept and reported in the output (`worktree_path`, `worktree_branch`); a failed removal is reported with its error (`worktree_error`). A kept worktree is removed by you after merging its branch: `git worktree remove <path>`, then `git branch -d <branch>`. A teammate restored after a host restart resumes inside its worktree; a delegate or workflow step interrupted by a host restart leaves its worktree behind (see `git worktree list`, branches `agent/<id8>`).
 - `cwd` — an absolute override of the child's working directory; mutually exclusive with `worktree`.
 
 Every child has an isolated session and an isolated virtual files layer. The child's edits are synced to disk before it finishes; your own edits are synced before launching the child if it must see them.

@@ -19,11 +19,11 @@
 | model | string | no | inherited | 模型覆盖：别名 `sonnet`/`opus`/`haiku` 或规范 id |
 | provider | string | no | inherited | 提供方覆盖（注册名称） |
 | effort | string | no | inherited | 推理强度：`off`/`low`/`medium`/`high`/`xhigh`/`max` |
-| isolation | string | no | — | `"worktree"` 或 `"remote"`；`remote` 不可用 |
+| isolation | string | no | — | `"worktree"` —— 临时 git 工作树（见“隔离”） |
 | cwd | string | no | inherited | 子代理工作目录的绝对路径 |
 | seed_history | string | no | — | 来自 `History{fork}` 的一次性 `fork_id`；别名 `fork_from` |
 
-返回 `completed` 结果：`agent_id`、`agent_type`、`content`（报告中的文本块）、`total_tool_use_count`、`total_duration_ms`、`total_tokens`、`usage`（四个令牌计数器）、`prompt`、`worktree_path`/`worktree_branch`（若保留了工作树）、`transcript_path`（子代理完整会话记录的路径）。若子代理未返回文本，则替换为无输出标记和会话记录路径。
+返回 `completed` 结果：`agent_id`、`agent_type`、`content`（报告中的文本块）、`total_tool_use_count`、`total_duration_ms`、`total_tokens`、`usage`（四个令牌计数器）、`prompt`、`worktree_path`/`worktree_branch`（若工作树仍留在磁盘上）和 `worktree_error`（若删除失败）、`transcript_path`（子代理完整会话记录的路径）。若子代理未返回文本，则替换为无输出标记和会话记录路径。
 
 约束：在子代理完成前阻塞父会话的轮次。子代理的中间工具调用不会出现在父会话的会话记录中。
 
@@ -60,7 +60,7 @@
 | name | string | yes | — | 可寻址名称（邮箱键） |
 | team_name | string | no | no team | 队友加入的团队 |
 | mode | string | no | — | 仅 `"plan"` —— 进入规划模式 |
-| isolation | string | no | — | `"worktree"` 或 `"remote"`；`remote` 不可用 |
+| isolation | string | no | — | `"worktree"` —— 队友自己的临时 git 工作树（见“隔离”） |
 | seed_history | string | no | — | 一次性 `fork_id`；别名 `fork_from` |
 
 返回 `teammate_spawned`：`agent_id`、`session_id`（队友的会话标识）、`name`、`team_name`。
@@ -251,8 +251,7 @@ depends_on = ["approve"]
 
 ### Isolation
 
-- `isolation:"worktree"` —— 基于会话 `cwd` 仓库 HEAD 的 git CLI 之上的临时 git 工作树；目录 `<temp>/kot-agent-worktrees/agent-wt-<id8>`，分支 `agent/<id8>`；该目录成为子代理的工作目录。完成时清理是幂等的：无改动则移除工作树，有改动则保留并在输出中报告。
-- `isolation:"remote"` —— 不可用；调用返回错误。
+- `isolation:"worktree"` —— 基于会话 `cwd` 仓库 HEAD 的 git CLI 之上的临时 git 工作树；目录 `<runtime_dir>/worktrees/agent-wt-<id8>`（KOT 宿主的运行时目录），分支 `agent/<id8>`；该目录成为子代理的工作目录。子代理结束时（队友在 `stop` 或主会话关闭时），清理是幂等的：没有改动的工作树——包括其分支已被你合并的工作树——连同分支一起删除；有改动的工作树会保留并在输出中报告（`worktree_path`、`worktree_branch`）；删除失败会连同错误一起报告（`worktree_error`）。保留的工作树在合并其分支后由你自行删除：`git worktree remove <path>`，然后 `git branch -d <branch>`。宿主重启后恢复的队友会在其工作树中继续工作；被宿主重启中断的委派代理或 workflow 步骤会留下其工作树（见 `git worktree list`，分支 `agent/<id8>`）。
 - `cwd` —— 子代理工作目录的绝对覆盖；与 `worktree` 互斥。
 
 每个子代理都有隔离的会话和隔离的虚拟文件层。子代理的编辑在其完成前同步到磁盘；你自己的编辑在启动子代理前同步，如果它需要看到这些编辑。

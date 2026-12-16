@@ -1,8 +1,20 @@
 # Media
 
-通过 `Agent{list_models}` 查看目标模型的 `references`（格式、来源和限制）。用 `source: {kind: "local_path", path: "…"}` 直接传入原文件。对于已上传的附件，将同一会话中的完整 `attachment:` 引用填入 `path`。无需预先提取视频帧、识别文字或转换格式。
+通过配置的提供商、经由单一且与提供商无关的接口生成媒体的工具。创建图像、视频和音频（音乐或语音合成——由模型种类决定）。媒体的一次性识别（描述、读取、转录、比较）是下文介绍的独立工具 `Recognize`。
 
-通过配置的提供商、经由单一且与提供商无关的接口生成媒体的工具。创建图像、视频和音频（音乐或语音合成——由模型种类决定）。
+## 媒体引用
+
+每个输入媒体（`Media` 的 `images[]`、`mask`、`input_video`；`Recognize` 的 `items[]`）都是同一形状的对象：
+
+| 字段 | 类型 | 含义 |
+|---|---|---|
+| `path` | string | 本地文件；相对路径从会话工作目录解析；`attachment:<sha256>` —— 对话中的附件 |
+| `url` | string | http(s) 地址，原样传递给提供商 |
+| `media_type` | string | 格式；对 `path` 可选（根据内容或扩展名确定），对 `url` 必填，除非地址的扩展名能表明格式 |
+
+`path` 和 `url` 必须且只能给出其一。未知字段会被拒绝。本地文件通过会话的虚拟文件视图读取：已暂存（尚未同步）的版本和暂存删除都会被遵守。
+
+格式——图像：`png`、`jpeg`、`gif`、`webp`、`heic`、`heif`、`avif`、`bmp`；视频：`mp4`、`mov`、`avi`、`mpeg`、`mpg`、`webm`、`flv`、`wmv`、`3gpp`、`mkv`；音频：`mp3`、`wav`、`flac`、`ogg`、`aac`、`aiff`、`opus`、`pcm16`、`mp4audio`、`m4a`、`webm`；文档：以目标模型 `references`（`Agent{list_models}`）中公布的为准。
 
 ## 操作
 
@@ -34,24 +46,18 @@
 | `negative_prompt` | string | no | 无 | 要避免的内容 |
 | `seed` | integer | no | 无 | 确定性种子提示 |
 | `background` | string | no | 无 | transparent、opaque或auto |
-| `images` | array | no | 空 | 原始输入引用；每项包含source和必填media_type |
-| `mask` | object | no | 无 | 原始蒙版引用；至少需要一张输入图像 |
-| `input_video` | object | 否 | 无 | 支持视频参考的图像模型可用；指定 `source` 和 `media_type` |
+| `images` | array | no | 空 | 原始输入（媒体引用） |
+| `mask` | object | no | 无 | 蒙版引用；至少需要一张输入图像 |
+| `input_video` | object | no | 无 | 供接受视频参考的图像模型使用的视频引用 |
 
-`Agent{list_models}` 发布 `image.options`。声明不支持的提示不会发送，仅显式提供的提示列入 `ignored`；不支持的images/mask在生成前返回类型化unsupported。没有声明时由适配器判断。原图不进行vision归一化；LocalPath从cwd解析，URL下载不携带提供商凭证，声明的MIME须匹配实际字节。
+`Agent{list_models}` 发布 `image.options`。声明不支持的提示不会发送，仅显式提供的提示列入 `ignored`；不支持的images/mask在生成前返回类型化unsupported。没有声明时由适配器判断。原图不进行vision归一化；URL下载不携带提供商凭证，声明的 `media_type` 须匹配实际字节。
 
 ```json
 {
   "operation": "generate_image",
   "model": "<model-id>",
   "prompt": "绘制视频中的场景。",
-  "input_video": {
-    "source": {
-      "kind": "local_path",
-      "path": "clip.mp4"
-    },
-    "media_type": "mp4"
-  }
+  "input_video": { "path": "clip.mp4" }
 }
 ```
 
@@ -69,8 +75,8 @@
 |---|---|---|---|---|
 | `save_to` | string | yes | — | 输出文件或目录 |
 | `task` | string | no | `"auto"` | `auto`、`text_to_video`、`image_to_video`、`reference_to_video`、`edit`、`extend` |
-| `images` | array | no | 空 | 1–2 张图像转视频帧（首帧+末帧），或风格/主体参考 |
-| `input_video` | object | no | 无 | 用于编辑或延长的原视频 |
+| `images` | array | no | 空 | 1–2 张图像转视频帧（首帧+末帧），或风格/主体参考（媒体引用） |
+| `input_video` | object | no | 无 | 用于编辑或延长的原视频（媒体引用） |
 | `continuation_id` | string | no | 无 | 继续先前的有状态结果 |
 | `stateful` | boolean | no | `false` | 将新结果保存在服务端 |
 | `duration_seconds` | number | no | 支持或未声明时为 `5.0` | 有限且为正的时长提示 |
@@ -78,8 +84,6 @@
 | `resolution` | string | no | 无 | 分辨率提示；声明支持时原样传递 |
 | `fps` | integer | no | 无 | 每秒帧数提示，最小为 1 |
 | `seed` | integer | no | 无 | 确定性种子提示 |
-
-每张图像和输入视频都需要 `source`（带类型标签的来源对象）和 `media_type`。
 
 `Agent{list_models}` 发布模型声明的 `video.tasks` 和 `video.options`。声明不支持的提示不会发送，其名称列在 `ignored` 中；不支持的任务或 `continuation_id` 在生成前返回类型化 `unsupported`。没有视频声明时，由适配器判断支持情况。未设置且不支持的 `duration` 不发送；不支持的 `stateful` 仅在值为 `true` 时列入 `ignored`。
 
@@ -103,90 +107,37 @@
 
 对于音乐模型（`AudioGeneration`），参数 `voice`、`speed` 和 `format` 被禁止——传入它们会返回错误。对于语音合成模型（`TextToSpeech`），`voice` 参数必填，`duration_seconds` 被禁止。
 
-## 识别工具
+## Recognize
 
-如果对话中已有附件内容，直接分析即可。用户要求单独分析或当前模型无法读取文件时，使用 `RecognizeImage`、`RecognizeAudio`、`RecognizeDocument` 或 `RecognizeVideo`。这些工具返回文本，而不是转换后的文件。
-
-### RecognizeImage
+由模型在一次不带工具的调用中对媒体进行一次性识别：描述、读取、转录、比较或回答有关这些项目的问题。返回文本，而不是转换后的文件。
 
 | 参数 | 类型 | 必填 | 默认值 | 含义 |
 |---|---|---|---|---|
-| `model` | string | yes | — | 具有图像输入和文本输出的精确模型标识符 |
-| `provider` | string | no | 无 | 已注册提供商的精确名称；仅当模型标识符唯一时才可省略 |
-| `prompt` | string | yes | — | 识别任务；按附加顺序用 `image 1`、`image 2`、… 引用图片；回答语言跟随任务语言 |
-| `images` | array | yes | — | 一张或多张图片；顺序决定 `image N` 标签 |
+| `operation` | string | yes | — | 所有项目的媒体种类：`image`、`audio`、`video`、`document` |
+| `model` | string | yes | — | 具有该输入种类和文本输出的精确模型标识符 |
+| `provider` | string | no | 无 | 已注册提供商的精确名称；仅当模型标识符在各提供商间唯一时才可省略 |
+| `prompt` | string | yes | — | 识别任务；按顺序用 `item 1`、`item 2`、… 引用项目；回答语言跟随任务语言 |
+| `items` | array | yes | — | 一个或多个媒体引用；顺序决定 `item N` 标签 |
 
-每个元素：`source`（媒体来源，见下表）、可选的 `media_type`（`url` / file-id / `s3_uri` / `gcs_uri` 来源必填；本地文件或内联载荷会自动确定）、可选的 `detail`（`low` / `high` / `auto`）。
+项目还可以带 `sample_rate`（Hz）——仅限音频：原始单声道小端 PCM16 必填，其他格式会被拒绝。不属于该操作种类的 `media_type` 会报错。
 
-本地图片会在共享的视觉策略下进行完整验证和归一化：最长边限制在 2000 像素以内，过度拉长的图片会以原生分辨率切成小块（每块标记为 `Image N (part M of K)`）。URL 图片原样传递给提供商。
-
-### RecognizeAudio
-
-| 参数 | 类型 | 必填 | 默认值 | 含义 |
-|---|---|---|---|---|
-| `model` | string | yes | — | 具有音频输入和文本输出的精确模型标识符 |
-| `provider` | string | no | 无 | 已注册提供商的精确名称 |
-| `prompt` | string | yes | — | 识别任务；用 `audio 1`、`audio 2`、… 引用片段 |
-| `audio` | array | yes | — | 一个或多个音频片段 |
-
-每个音频片段都需要 `source`，非本地来源还需指定 `media_type`。对于原始单声道小端 PCM16，在 `audio` 数组的对应元素中指定 `sample_rate`（Hz）。采样率范围和 WebM 支持情况见模型卡。
-
-### RecognizeDocument
-
-必填字段为 `model`、`prompt` 和非空数组 `documents`。每项都要提供 `source`，非本地来源还需指定 `media_type`。`filename` 可选。若多个提供商使用相同的模型 ID，请指定 `provider`。
-
-```json
-{
-  "model": "<model-id>",
-  "prompt": "概括报告的主要结论。",
-  "documents": [
-    {
-      "source": {
-        "kind": "local_path",
-        "path": "report.pdf"
-      }
-    }
-  ]
-}
-```
-
-### RecognizeVideo
-
-必填字段为 `model`、`prompt` 和非空数组 `videos`。每项都要提供 `source`，非本地来源还需指定 `media_type`。`filename` 可选。若多个提供商使用相同的模型 ID，请指定 `provider`。
-
-```json
-{
-  "model": "<model-id>",
-  "prompt": "按顺序描述视频中的事件。",
-  "videos": [
-    {
-      "source": {
-        "kind": "local_path",
-        "path": "clip.mp4"
-      }
-    }
-  ]
-}
-```
-
-视频支持取决于接入方式。通过 OpenAI 分析视频时，请选择使用 API 密钥的 `openai`，而非 `openai-codex`。恢复会话后，如果初始工具列表中没有所需的识别工具，请通过 `Tools{inspect}` 查看其参数，再通过 `Tools{invoke}` 调用。
-
-### 识别行为
-
-- 模型解析：需要具有所需输入模态（图像、音频、文档或视频）和文本输出的聊天类模型。不合适的模型会报错并给出合适模型的列表；未知标识符仅在显式指定 `provider` 时原样传递。通过 `Agent{list_models}` 发现候选模型。
-- 本地文件通过会话的虚拟文件视图读取：已暂存（尚未同步）的文件版本和暂存删除都会被遵守。
+- 图像：本地图片在共享的视觉策略下进行完整验证和归一化——最长边限制在 2000 像素以内，过度拉长的图片会以原生分辨率切成小块（每块标记为 `Item N (part M of K)`）。URL 图片原样传递给提供商。
+- 音频：格式取自文件扩展名或 `media_type`；支持的格式（包括 WebM）见模型卡。
+- 视频和文档：格式根据文件内容确定。视频支持取决于接入方式；通过 OpenAI 分析视频时，请选择使用 API 密钥的 `openai`，而非 `openai-codex`。
+- 模型解析：需要具有该操作输入模态和文本输出的聊天类模型。不合适的模型会报错并给出合适模型的列表；未知标识符仅在显式指定 `provider` 时原样传递。通过 `Agent{list_models}` 发现候选模型。
 - 结果是类型化的摘要：`answer`（模型的文本）、`usage`、`request_id`，失败时还有带 `code` 的 `error`（`abort`、`rate_limit`、`truncated`、`refusal`、`empty_response`、`incomplete_stream`、…）。任何失败时都会保留部分答案和 usage。
 - 识别 token 会计入会话使用量账本。
 
-示例——一次调用处理两张图片：
+一次调用处理两张图片：
 
 ```json
 {
+  "operation": "image",
   "model": "<vision-model-id>",
-  "prompt": "image 1 和 image 2 之间有什么变化？简要回答。",
-  "images": [
-    { "source": { "kind": "local_path", "path": "before.png" } },
-    { "source": { "kind": "local_path", "path": "after.png" } }
+  "prompt": "item 1 和 item 2 之间有什么变化？简要回答。",
+  "items": [
+    { "path": "before.png" },
+    { "path": "after.png" }
   ]
 }
 ```
@@ -195,40 +146,33 @@
 
 ```json
 {
+  "operation": "audio",
   "model": "<audio-input-model-id>",
   "provider": "gemini",
   "prompt": "这段录音里说了什么？简要回答。",
-  "audio": [
-    { "source": { "kind": "local_path", "path": "note.wav" } }
-  ]
+  "items": [ { "path": "note.wav" } ]
 }
+```
+
+概括文档和描述视频：
+
+```json
+{ "operation": "document", "model": "<model-id>", "prompt": "概括报告的主要结论。", "items": [ { "path": "report.pdf" } ] }
+```
+
+```json
+{ "operation": "video", "model": "<model-id>", "prompt": "按顺序描述视频中的事件。", "items": [ { "path": "clip.mp4" } ] }
 ```
 
 ## 行为与限制
 
-- 模型解析：给定 `provider` 时，未知名称返回错误并附带已注册提供商列表；在任何提供商处都找不到模型时返回错误并附带合适的模型列表；模型出现在多个提供商处时返回错误，要求指定 `provider`；模型种类错误时返回错误并附带该提供商合适的模型列表。
-- 媒体来源（`source`）是一个带有 `kind` 字段和每种变体字段的对象：
-
-| kind | 字段 | 值 |
-|---|---|---|
-| `base64` | `data` | base64 编码的内容 |
-| `url` | `url` | 文件地址 |
-| `anthropic_file` | `id` | Anthropic 一侧的文件标识符 |
-| `openai_file` | `id` | OpenAI 一侧的文件标识符 |
-| `google_file` | `uri`, `mime_type` | 对 Google 文件的引用及其类型 |
-| `mini_max_file` | `id` | 用于 `RecognizeVideo` 的 MiniMax 视频文件 ID |
-| `s3_uri` | `uri` | S3 中的对象地址 |
-| `gcs_uri` | `uri` | Google Cloud Storage 中的对象地址 |
-| `local_path` | `path` | 磁盘上的路径；相对路径从会话工作目录解析  / `attachment:<sha256>` |
-| `bytes` | `data`, `mime` | base64 内容及其类型 |
-
-- 声明的图像类型：`png`、`jpeg`、`gif`、`webp`、`heic`、`heif`、`avif`、`bmp`。声明的视频类型：`mp4`、`mov`、`avi`、`mpeg`、`mpg`、`webm`、`flv`、`wmv`、`3gpp`、`mkv`。音频格式：`mp3`、`wav`、`flac`、`ogg`、`aac`、`aiff`、`opus`、`pcm16`、`mp4audio`、`m4a`、`webm`。
+- 模型解析（`Media`）：给定 `provider` 时，未知名称返回错误并附带已注册提供商列表；在任何提供商处都找不到模型时返回错误并附带合适的模型列表；模型出现在多个提供商处时返回错误，要求指定 `provider`；模型种类错误时返回错误并附带该提供商合适的模型列表。
 - `save_to` 相对于会话工作目录解析。目录（或无扩展名的路径）会获得形如 `image-1.png`、`video-1.mp4`、`audio-1.wav` 的生成名称；多张图像且显式指定名称基时，会添加索引：`art-1.png`、`art-2.png`。
 - 文件写入是原子的（带 fsync），父目录会自动创建。
 - 没有 `save_to` 时，图像以内联方式返回。内联图像预算为每次调用 8 个块；超出预算的图像会写入磁盘并以路径返回，绝不会被丢弃。内联图像以最长边不超过 2000 像素的原样传递；过度拉长的图像会在原生分辨率下切成小块，其余部分被压缩到边界以内。
 - 声明的图像/视频过滤之外的提供商限制会返回类型化错误。`error.code` 中的提供商错误类别：`unsupported`、`unauthorized`、`rate_limit`、`overloaded`、`context_overflow`、`invalid_request`、`http`、`provider_error`、`agent_loop`。
 - 中断请求会返回 `media generation interrupted` 错误；不会产生调用结果，而已成功写入磁盘的文件会保留。
-- 如果当前配置中未配置媒体提供商，调用会返回关于媒体生成不可用的错误。
+- 如果当前配置中未配置媒体提供商，调用会返回关于媒体生成（或识别）不可用的错误。
 
 ## 示例
 
@@ -276,7 +220,7 @@
   "prompt": "将背景替换为夜晚的城市",
   "save_to": "edited.mp4",
   "task": "edit",
-  "input_video": { "source": { "kind": "local_path", "path": "input.mp4" }, "media_type": "mp4" }
+  "input_video": { "path": "input.mp4" }
 }
 ```
 

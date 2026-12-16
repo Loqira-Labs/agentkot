@@ -143,32 +143,33 @@ Limitations: an absent identifier is an error; `success` is `false` when the ses
 
 ### Shell selection
 
-The tool chooses the terminal internally by name. Default names: on Windows — `pwsh` (PowerShell) and `cmd` (cmd.exe); on POSIX — `bash` and `sh`.
+The tool chooses the terminal internally by name. Default names: on Windows — `powershell` (Windows PowerShell 5.1, `powershell.exe`), `pwsh` (PowerShell 7, `pwsh.exe`) and `cmd` (cmd.exe); on POSIX — `bash` and `sh`.
 
 Custom named shells are defined by the optional file `<config_directory>/shells.json` — a JSON array of records:
 
 | field | type | required | meaning |
 |---|---|---|---|
 | name | string | yes | the name given in the `shell` parameter; unique case-insensitively; a record named after a system shell overrides it |
-| kind | string | yes | the syntax family: `bash`, `sh`, `pwsh` or `cmd` — determines the launch arguments, output decoding and exit-code interpretation |
-| program | string | no | the explicit path to the interpreter; checked as a path on disk, with no `PATH` search for it. Without this field, the interpreter is looked up in `PATH` by the family's canonical names. A specified path that is absent on disk is an error at selection time, with no substitution of another shell |
-| edition | string | no | for the `pwsh` family: `desktop` (PowerShell 5.1) or `core` (PowerShell 7+); without it the edition is determined by the file name |
+| kind | string | yes | the shell family: `bash`, `sh`, `powershell` (Windows PowerShell 5.1), `pwsh` (PowerShell 7) or `cmd` — determines the launch arguments, output decoding and exit-code interpretation |
+| program | string | no | the explicit path to the interpreter; checked as a path on disk, with no `PATH` search for it. Without this field, the interpreter is looked up in `PATH` by the family's canonical name. A specified path that is absent on disk is an error at selection time, with no substitution of another shell |
 | default | boolean | no | make this shell the system default (only one); the session default from `set_default_shell` has priority |
+
+Unknown fields are rejected.
 
 ```json
 [
   { "name": "git-bash", "kind": "bash", "program": "C:/Program Files/Git/bin/bash.exe" },
-  { "name": "ps5", "kind": "pwsh", "program": "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe", "edition": "desktop" }
+  { "name": "ps-portable", "kind": "pwsh", "program": "D:/tools/pwsh/pwsh.exe" }
 ]
 ```
 
 If the file is absent — only the system shells are available. A file with a parse error does not abort startup: a warning is printed, and the system shells remain.
 
-Resolution priority for `run` and `shell_open`: the name in the call (`shell`) → the session default (switched via `set_default_shell`) → the system default. System default: on Windows — `pwsh` (lookup of `pwsh`, then `powershell`, then Linux fallback paths), on POSIX — `bash` with fallback to `sh`. `cmd` is reachable only by an explicit name and is never chosen automatically.
+Resolution priority for `run` and `shell_open`: the name in the call (`shell`) → the session default (switched via `set_default_shell`) → the system default. System default: on Windows — `pwsh` when PowerShell 7 is found, otherwise `powershell`; on POSIX — `bash`. `cmd` is reachable only by an explicit name and is never chosen automatically.
 
 Selection is performed by probing without launching; the result is memoized per process. An absent interpreter, or a configured path that is absent on disk, is an error; no silent substitution of another shell occurs.
 
-Command launch arguments: bash/sh — `-c <command>`; PowerShell (both editions) — `-NoProfile -NonInteractive -Command <command>`; cmd — `/C <command>`.
+Command launch arguments: bash/sh — `-c <command>`; PowerShell (both kinds) — `-NoProfile -NonInteractive -Command <command>`; cmd — `/C chcp 65001>nul & cmd /S /C "<command>"` (the command runs unchanged in a nested cmd started after the switch). Before the command, PowerShell sets the console and pipeline output encodings to UTF-8 without BOM and cmd switches its code page to UTF-8, so their own output and the output of native programs they run arrive as UTF-8; Windows PowerShell 5.1 additionally reads BOM-less files with `Get-Content` as UTF-8. The text of the command itself and its exit code are not changed.
 
 ### Timeouts and exit codes
 
@@ -180,7 +181,7 @@ The exit code is the child process's code. If the command is interrupted by the 
 
 Exit-code interpretation depends on the shell. bash: `grep`/`rg` with code 1 — "No matches found" (not an error), code 2 and above — an error; `diff` with code 1 — "Files differ" (not an error), code 2 and above — an error. PowerShell: `grep`/`rg`/`findstr` with code 1 — "No matches found"; `robocopy` — a bit field (0 — "Already in sync", 1–7 — "Files copied", 8 and above — an error). cmd: only the default rule — code 0 is success. In all other cases only code 0 counts as success.
 
-Output decoding depends on the shell: PowerShell Desktop (5.1) produces UTF-16 LE (recognized by a BOM or by the presence of NUL bytes) and normalizes `\r\n` to `\n`; PowerShell Core (7+) and bash/sh/cmd — UTF-8 with loss on invalid bytes.
+Output decoding depends on the shell: Windows PowerShell 5.1 output is decoded as UTF-16 LE when it carries a BOM or NUL bytes, otherwise as UTF-8, and `\r\n` is normalized to `\n`; PowerShell 7 and bash/sh/cmd — UTF-8 with loss on invalid bytes.
 
 ### Background tasks
 
@@ -220,7 +221,7 @@ An incompatible field combination is an error before the task launches; the task
 
 ### Interactive sessions
 
-A session is one live interpreter process in a pseudo-terminal (ConPTY on Windows, pty on POSIX), sized 50 lines × 200 columns. Launch: bash/sh — `-i`, PowerShell — `-NoLogo`, cmd — without flags. Up to 16 concurrent sessions are allowed by default.
+A session is one live interpreter process in a pseudo-terminal (ConPTY on Windows, pty on POSIX), sized 50 lines × 200 columns. Launch: bash/sh — `-i`, PowerShell — `-NoLogo -NoExit -Command <UTF-8 output prolog>`, cmd — `/K chcp 65001>nul`. Up to 16 concurrent sessions are allowed by default.
 
 State (working directory, environment and shell variables, activated virtual environment) is preserved between commands — sessions exist precisely for this.
 
