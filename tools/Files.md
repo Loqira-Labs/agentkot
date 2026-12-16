@@ -94,8 +94,12 @@ Shows the difference between the virtual layer and the disk. Read-only.
 | parameter | type | required | default | meaning |
 |---|---|---|---|---|
 | file_path | string | no | — | path to compare; an absent path shows all modified paths |
+| offset | integer or string | no | 1 | line of the diff text to start from (1-indexed); 0 means 1 |
+| limit | integer or string | no | — | maximum number of diff lines to show |
 
 The difference is returned as displayable unified-diff hunks; it is not meant to be applied as a patch. A file marked for deletion is shown as the deletion of its base content; a binary file shows an empty hunk.
+
+The diff text (all compared paths together) is paged like a text read: `offset`/`limit` select its lines, and one result is limited to 262 144 characters, cut at a line boundary. A cut result ends with a marker naming the shown lines and the `offset` to continue from; an offset beyond the end returns an out-of-range message.
 
 ### discard
 

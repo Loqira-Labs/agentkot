@@ -16,7 +16,7 @@ kot web --addr 127.0.0.1:8080 --workspace C:\projects\my-app
 kot web --new             # 打印直接打开新会话的 URL
 ```
 
-`kot web` 在 `127.0.0.1:8080` 上启动一个 HTTP 服务器并打印 URL。会话工作目录由 `--workspace` 设置（默认为当前目录）。一次性覆盖项 `--provider`、`--model`、`--search-provider`、`--search-model` 只对本次运行生效，绝不会改动设置文件。
+`kot web` 在 `127.0.0.1:8080` 上启动一个 HTTP 服务器并打印 URL。会话工作目录由 `--workspace` 设置（默认为当前目录）。一次性覆盖项 `--provider`、`--model`、`--search-provider`、`--search-model` 只对本次运行生效，绝不会改动设置文件。不指定 `--model` 时，运行使用设置文件中的 `model`，否则使用提供商的默认模型；`grok`、`together`、`fireworks`、`ollama`、`lmstudio`、`lmstudio-native` 和 `openai-generic` 没有默认模型，必须指定模型。
 
 命令：
 
@@ -29,7 +29,7 @@ kot web --new             # 打印直接打开新会话的 URL
 | `kot config set provider <name> [--base-url …]`                   | 固定默认提供商                                                    |
 | `kot config set model <id>`                                       | 固定默认模型                                                      |
 | `kot config set key <provider>`                                   | 存储一个 API key（隐藏输入）                                      |
-| `kot doctor [--live]`                                             | 检查环境、配置和凭据；`--live` 会对提供商执行一次最小化的真实请求 |
+| `kot doctor [--live [--provider <name>] [--model <id>]]`         | 检查环境、配置和凭据；`--live` 会对提供商执行一次最小化的真实请求，`--provider`/`--model` 仅为这次检查指定另一个提供商或模型 |
 
 普通登录会在同一次运行中打印授权 URL，并从成功页接收授权码。在没有浏览器的机器上，登录需要两次调用：
 
@@ -52,6 +52,8 @@ kot login --code <CODE>         # 用成功页上的授权码完成登录
 - API key——`kot config set key <provider>`；`anthropic` 是仅 API key 的 Anthropic 路由，key 写入 `providers.json`。
 
 `lmstudio`、`lmstudio-native` 和 `ollama` 无需 key 即可在本地运行。`openai-generic` 需要显式的 base URL，并接受可选的 key。运行时的 key 解析顺序：环境变量 → `providers.json` → 外部 `api_key_helper`。
+
+发送给 provider 的回复上限是模型的最大输出。`providers.json` 中的 `<provider>_output_limit: true` 会把它限制为模型目录或 `models.json` 中的上限；没有该开关时，`ollama` 和 `lmstudio` 的请求不带上限。新建的 `providers.json` 会为 `ollama` 和 `lmstudio` 打开该开关；`kot config show` 和 `kot doctor` 会列出这些开关。
 
 模型目录内嵌在二进制里：每个模型都带有标识符、上下文窗口、输出上限、输入与输出模态、推理和工具支持，以及一个聊天资格标志。只有具备聊天资格的模型才能驱动会话；图像、视频和音频生成模型可供 Media 工具使用。完整目录（含媒体模型）由智能体通过 `Agent{list_models}` 读取；Web 界面在选择模型时列出聊天模型。
 
@@ -98,7 +100,7 @@ kot login --code <CODE>         # 用成功页上的授权码完成登录
 ```
 ~/.kot/
 ├── settings.json                  # 设置
-├── providers.json                 # API key
+├── providers.json                 # API key、base URL、回复上限开关
 ├── shells.json                    # 命名 shell（可选）
 ├── auth/                          # 订阅令牌
 ├── memory/                        # user 作用域的笔记

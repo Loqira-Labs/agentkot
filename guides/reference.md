@@ -16,7 +16,7 @@ kot web --addr 127.0.0.1:8080 --workspace C:\projects\my-app
 kot web --new             # prints the URL that opens a fresh session
 ```
 
-`kot web` starts an HTTP server on `127.0.0.1:8080` and prints the URL. The session working directory is set by `--workspace` (the current directory by default). One-off overrides `--provider`, `--model`, `--search-provider`, `--search-model` apply to this run only and never touch the settings file.
+`kot web` starts an HTTP server on `127.0.0.1:8080` and prints the URL. The session working directory is set by `--workspace` (the current directory by default). One-off overrides `--provider`, `--model`, `--search-provider`, `--search-model` apply to this run only and never touch the settings file. Without `--model` the run uses `model` from the settings file, else the provider's default model; `grok`, `together`, `fireworks`, `ollama`, `lmstudio`, `lmstudio-native` and `openai-generic` have no default model, so for them a model must be named.
 
 Commands:
 
@@ -29,7 +29,7 @@ Commands:
 | `kot config set provider <name> [--base-url …]`                   | pin the default provider                                                                                       |
 | `kot config set model <id>`                                       | pin the default model                                                                                          |
 | `kot config set key <provider>`                                   | store an API key (hidden input)                                                                                |
-| `kot doctor [--live]`                                             | check the environment, configuration and credentials; `--live` performs a minimal real request to the provider |
+| `kot doctor [--live [--provider <name>] [--model <id>]]`         | check the environment, configuration and credentials; `--live` performs a minimal real request to the provider, `--provider`/`--model` pick another one for this check only |
 
 The normal login prints the authorization URL and accepts the code from the success page in the same run. On a machine without a browser the login takes two calls:
 
@@ -52,6 +52,8 @@ Credentials are connected in two ways:
 - API key — `kot config set key <provider>`; `anthropic` is the Anthropic API-key-only route and the key is written to `providers.json`.
 
 `lmstudio`, `lmstudio-native` and `ollama` run locally without a key. `openai-generic` requires an explicit base URL and accepts an optional key. Key resolution order at runtime: environment variable → `providers.json` → the external `api_key_helper`.
+
+The response limit sent to the provider is the model's maximum output. `<provider>_output_limit: true` in `providers.json` caps it at the limit from the model catalog or `models.json`; without the switch `ollama` and `lmstudio` receive no limit at all. A new `providers.json` turns the switch on for `ollama` and `lmstudio`; `kot config show` and `kot doctor` list the switches.
 
 The model catalog is embedded in the binary: every model carries an identifier, a context window, an output limit, input and output modalities, reasoning and tool support, and a chat-eligibility flag. Only a chat-eligible model can drive a session; image, video and audio generation models are available to the Media tool. The full catalog, media models included, is read by the agent through `Agent{list_models}`; the web interface lists chat models when picking one.
 
@@ -98,7 +100,7 @@ The configuration directory is `~/.kot` (overridden by `KOT_CONFIG_DIR`).
 ```
 ~/.kot/
 ├── settings.json                  # settings
-├── providers.json                 # API keys
+├── providers.json                 # API keys, base URLs, output-limit switches
 ├── shells.json                    # named shells (optional)
 ├── auth/                          # subscription tokens
 ├── memory/                        # notes of the user scope
