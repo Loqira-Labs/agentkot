@@ -70,7 +70,7 @@ The model's own reasoning from earlier turns and tool calls goes back to its pro
 - Real-time answer streaming, a live card of the running tool, a message queue with editing and removal before delivery.
 - Hard turn interruption and a revocable soft interruption.
 - Background task panel: output, monitors, stop.
-- Sub-agent and teammate panel: the child's work history, mail to it, stop, restoring teammates after a restart.
+- Sub-agent and teammate panel: the child's work history, mail to it, stop, restoring teammates after a restart. In each window, `ctx` shows the last request as a percentage of the context limit for that agent. Hover over it to see both token counts. `—` means the usage or limit is unknown.
 - The list of the agent's unsynced files and writing them to disk with one button.
 - Token accounting per session: input, cache write, cache read, output, and the reasoning sub-count.
 

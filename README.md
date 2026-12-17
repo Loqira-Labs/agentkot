@@ -24,7 +24,7 @@ It does not ask for permission, does not perform concern, and does not adapt to 
 
 ### A team of agents in one chat
 
-One agent on one model is either slow, or shallow, or a bottleneck. In KOT you state the task in the main chat, and the lead agent hands it out to helpers: code reconnaissance goes to a light model, review goes to a model from another school, and the lead keeps hold of the whole task. Every helper has its own session, its own history and its own context, so the main chat is not flooded with someone else's logs. Results come back to the main conversation, and the panel shows who is doing what: open a helper's history, message it, or stop it.
+One agent on one model is either slow, or shallow, or a bottleneck. In KOT you state the task in the main chat, and the lead agent hands it out to helpers: code reconnaissance goes to a light model, review goes to a model from another school, and the lead keeps hold of the whole task. Every helper has its own session, its own history and its own context, so the main chat is not flooded with someone else's logs. Results come back to the main conversation, and the panel shows who is doing what: open a helper's history, message it, or stop it. Each helper has a `ctx` indicator showing how much of its own context window is in use.
 
 <p align="center">
   <img src="assets/team-chat.gif" width="100%" alt="The KOT lead agent and a teammate on another provider in one chat" />
