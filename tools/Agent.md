@@ -38,9 +38,9 @@ Parameters — the same as for `spawn`, plus:
 | name | string | no | agent UUID | explicit addressable address; registered after a successful launch |
 | until | object | no | — | completion-gate specification (see "The until gate") |
 
-Returns `async_launched`: `agent_id`, `address` (the explicit name or UUID), `description`, `prompt`, `output_file` (the planned report path `<sidechains>/<agent-uuid>.output.md`), `can_read_output_file`.
+Returns `async_launched`: `agent_id`, `address` (the explicit name or UUID), `description`, `prompt`, `output_file` (the planned report path `<sidechains>/<agent-uuid>.output.md`), `can_read_output_file`, `teammate_search` (`true` for a teammate's background search).
 
-Constraints: a taken name is an error. An ordinary delegate parks and has an absolute lifetime limit of 12 hours.
+Constraints: a taken name is an error. An ordinary delegate parks and has an absolute lifetime limit of 12 hours. A teammate may call `delegate` only with `subagent_type:"Explore"` and without `until`: the search is a one-shot read-only child, its report arrives to the teammate as a `<task-notification>`, and its address is a local handle for `status`/`stop` (it receives no mail).
 
 ### hire
 
@@ -85,7 +85,7 @@ Constraints: an unknown or non-live recipient is a soft refusal `delivered:false
 
 ### stop
 
-Stops an agent by address. A teammate is dissolved: the current work is interrupted, the session is closed, the name is deregistered, the temporary worktree is removed if it has no changes and kept if it does. A delegate receives a stop request and sends an `aborted` notification.
+Stops an agent by address. A teammate is dissolved: its background searches are cancelled, the current work is interrupted, the session is closed, the name is deregistered, the temporary worktree is removed if it has no changes and kept if it does. A delegate receives a stop request and sends an `aborted` notification. Called by a teammate, `stop` acts only on that teammate's own background searches.
 
 Parameters:
 
@@ -213,7 +213,7 @@ Constraints: as for `current_model`.
 
 ### status
 
-Lists the agents of the calling session's own domain: teammates (by name) and delegates (in registration order), with lifecycle and live state. No parameters.
+Lists the agents of the calling session's own domain: teammates (sorted by name), then delegates, with lifecycle and live state. For a teammate, these are its own background searches. No parameters.
 
 Returns `status` with rows: `name`, `address` (only for an unnamed delegate, while it runs), `kind`, `team`, `agent_id`, `session_id`, `lifecycle`, `live_state` (`running`/`idle`/`closed`, or absent), `model`, `provider`, `pending_mail`, `last_wake_error`.
 
@@ -286,7 +286,8 @@ Two consecutive identical (normalized) gate outputs are a "no progress" escalati
 ### Orchestration constraints for children and teammates
 
 - Children and teammates do not orchestrate: arbitrary `spawn`/`delegate`/`hire`/`workflow` are forbidden. Only the orchestrating (main) session can spawn sub-agents.
-- A session with a restricted research grant (declared in its first message) can synchronously spawn one-shot read-only `Explore`/`Planner`; a teammate can additionally use `Search{mode:"smart"}`.
+- A session with a restricted research grant (declared in its first message) can synchronously spawn one-shot read-only `Explore`/`Planner`.
+- A teammate additionally uses `Search{mode:"smart"}` and launches background read-only searches `Agent{delegate, subagent_type:"Explore"}`; it manages only its own searches with `status`/`stop`. Dissolving the teammate cancels its searches. A short-lived child gets neither.
 - `send` is available to a running child as well: it can reply to the lead at any point during the work.
 - Teammates in one team share a common `Plan` board.
 

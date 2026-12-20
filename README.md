@@ -26,6 +26,8 @@ It does not ask for permission, does not perform concern, and does not adapt to 
 
 One agent on one model is either slow, or shallow, or a bottleneck. In KOT you state the task in the main chat, and the lead agent hands it out to helpers: code reconnaissance goes to a light model, review goes to a model from another school, and the lead keeps hold of the whole task. Every helper has its own session, its own history and its own context, so the main chat is not flooded with someone else's logs. Results come back to the main conversation, and the panel shows who is doing what: open a helper's history, message it, or stop it. Each helper has a `ctx` indicator showing how much of its own context window is in use.
 
+A teammate can run several read-only `Explore` searches in parallel while it continues working. Each report goes directly to the teammate that requested it, waking it if it is idle.
+
 <p align="center">
   <img src="assets/team-chat.gif" width="100%" alt="The KOT lead agent and a teammate on another provider in one chat" />
   <br />
@@ -70,7 +72,7 @@ Generation is a regular agent tool here, not a separate service with a separate 
 
 ### Long jobs without babysitting
 
-Builds, training runs and test suites go to the background with monitors: the agent does not sit and wait, it is woken by completion, by the right line in the output, or by silence. A delegate works in the background for up to 12 hours and reports back on its own. A completion gate keeps it going until the check command exits with zero, and a supervisor agent accepts the result, sends it back for rework, or stops the loop. A pipeline declared in TOML survives a restart and resumes where it stopped.
+Builds, training runs and test suites go to the background with monitors: the agent does not sit and wait, it is woken by completion, by the right line in the output, or by silence. An ordinary delegate works in the background for up to 12 hours and reports back on its own. A completion gate keeps it going until the check command exits with zero, and a supervisor agent accepts the result, sends it back for rework, or stops the loop. A pipeline declared in TOML survives a restart and resumes where it stopped.
 
 ### Memory instead of retelling
 

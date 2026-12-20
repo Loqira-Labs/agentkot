@@ -38,9 +38,9 @@
 | name | string | no | agent UUID | 显式的可寻址地址；在成功启动后注册 |
 | until | object | no | — | 完成门禁规格（见 "The until gate"） |
 
-返回 `async_launched`：`agent_id`、`address`（显式名称或 UUID）、`description`、`prompt`、`output_file`（计划的报告路径 `<sidechains>/<agent-uuid>.output.md`）、`can_read_output_file`。
+返回 `async_launched`：`agent_id`、`address`（显式名称或 UUID）、`description`、`prompt`、`output_file`（计划的报告路径 `<sidechains>/<agent-uuid>.output.md`）、`can_read_output_file`、`teammate_search`（队友的后台搜索为 `true`）。
 
-约束：名称被占用是错误。普通委派代理会挂起，绝对存活时限为 12 小时。
+约束：名称被占用是错误。普通委派代理会挂起，绝对存活时限为 12 小时。队友只能以 `subagent_type:"Explore"` 且不带 `until` 调用 `delegate`：该搜索是一次性只读子代理，其报告以 `<task-notification>` 送达队友，其地址是用于 `status`/`stop` 的本地句柄（不接收消息）。
 
 ### hire
 
@@ -85,7 +85,7 @@
 
 ### stop
 
-按地址停止一个代理。队友被解散：当前工作被中断、会话被关闭、名称被注销、临时工作树若无改动则移除、若有改动则保留。委派代理收到停止请求并发送 `aborted` 通知。
+按地址停止一个代理。队友被解散：其后台搜索被取消、当前工作被中断、会话被关闭、名称被注销、临时工作树若无改动则移除、若有改动则保留。委派代理收到停止请求并发送 `aborted` 通知。由队友调用时，`stop` 只作用于该队友自己的后台搜索。
 
 参数：
 
@@ -213,7 +213,7 @@ depends_on = ["approve"]
 
 ### status
 
-列出调用会话自身域内的代理：队友（按名称）和委派代理（按注册顺序），附生命期和存活状态。无参数。
+列出调用会话自身域内的代理：队友（按名称排序），然后是委派代理，附生命期和存活状态。对队友而言，即其自己的后台搜索。无参数。
 
 返回 `status` 及行：`name`、`address`（仅对无名称的委派代理、在其运行期间）、`kind`、`team`、`agent_id`、`session_id`、`lifecycle`、`live_state`（`running`/`idle`/`closed`，或缺省）、`model`、`provider`、`pending_mail`、`last_wake_error`。
 
@@ -286,7 +286,8 @@ depends_on = ["approve"]
 ### Orchestration constraints for children and teammates
 
 - 子代理和队友不做编排：任意的 `spawn`/`delegate`/`hire`/`workflow` 被禁止。只有编排（主）会话能启动子代理。
-- 具有受限研究授权的会话（在其首条消息中声明）能同步启动一次性只读的 `Explore`/`Planner`；队友还能额外使用 `Search{mode:"smart"}`。
+- 具有受限研究授权的会话（在其首条消息中声明）能同步启动一次性只读的 `Explore`/`Planner`。
+- 队友还能使用 `Search{mode:"smart"}`，并启动只读的后台搜索 `Agent{delegate, subagent_type:"Explore"}`；`status`/`stop` 只管理它自己的搜索。解散队友会取消其搜索。短生命期子代理两者都不具备。
 - `send` 对运行中的子代理也可用：它可以在工作期间随时回复主代理。
 - 同一团队的队友共享一个公共 `Plan` 任务板。
 

@@ -79,8 +79,9 @@ The model's own reasoning from earlier turns and tool calls goes back to its pro
 The agent distributes work across other agents:
 
 - **synchronous sub-agent** — starts, does the job and returns its report within the same turn;
-- **delegate** — works in the background and reports completion with a notification; you can message it and stop it; the hard lifetime limit is 12 hours;
-- **teammate** — a permanent participant woken by mail and alive until it is stopped explicitly; teammates of one team share a task board;
+- **ordinary delegate** — works in the background for up to 12 hours and reports completion with a notification; you can message it and stop it;
+- **teammate** — a persistent participant that wakes on mail or a search report and stays available until explicitly stopped; teammates on the same team share a task board;
+- **teammate background search** — `Agent{operation:"delegate", subagent_type:"Explore"}` runs one read-only search without `until` or follow-up messages. The teammate receives the report directly and uses `status` and `stop` to manage only its own searches. Stopping a teammate cancels its running searches;
 - **completion gate** — a delegate repeats its turn until the given check command exits with zero; a supervisor agent can accept the result, send it back for rework, or stop the loop;
 - **pipeline** — a TOML-declared graph of steps with dependencies, team steps, nested pipelines and questions to the owner; a run survives a restart and resumes.
 
