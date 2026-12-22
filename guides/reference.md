@@ -23,15 +23,19 @@ Commands:
 | Command                                                           | Purpose                                                                                                        |
 | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `kot web`                                                         | web interface (the default command)                                                                            |
-| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex]` | subscription login over OAuth; Claude subscriptions use provider `anthropic-oauth`                             |
-| `kot logout [--provider <name>]`                                  | remove a stored subscription token                                                                             |
+| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex]` | Sign in to Claude Platform or a subscription. Defaults to `anthropic-oauth`. |
+| `kot logout [--provider <name>]`                                  | Sign out of the selected provider. Defaults to `anthropic-oauth`. |
 | `kot config show`                                                 | show the effective configuration (secrets masked)                                                              |
 | `kot config set provider <name> [--base-url …]`                   | pin the default provider                                                                                       |
 | `kot config set model <id>`                                       | pin the default model                                                                                          |
 | `kot config set key <provider>`                                   | store an API key (hidden input)                                                                                |
 | `kot doctor [--live [--provider <name>] [--model <id>]]`         | check the environment, configuration and credentials; `--live` performs a minimal real request to the provider, `--provider`/`--model` pick another one for this check only |
 
-The normal login prints the authorization URL and accepts the code from the success page in the same run. On a machine without a browser the login takes two calls:
+**Claude Platform (`anthropic`).** Run `kot login --provider anthropic` and choose your organization and workspace in the browser. KOT extracts the bundled `ant` CLI to `~/.kot/bin/` on first use. No installation or `PATH` changes are required. An existing active `ant` profile works without another login. `ant` stores and refreshes the credentials. Set `ANTHROPIC_PROFILE` to select a named profile or `ANTHROPIC_CONFIG_DIR` to use a different profile directory. Check the active credentials with `kot config show`. `kot logout --provider anthropic` signs out of the active Platform profile, including for other clients that share it. It does not sign you out of Claude Pro/Max.
+
+Platform usage is billed to your workspace. KOT does not use `ANTHROPIC_API_KEY`, a key in `providers.json` or a key helper for `anthropic`. Leave `force_login_method` unset for this provider.
+
+**Claude Pro/Max (`anthropic-oauth`).** `kot login` prints an authorization URL and accepts the code from the success page. Only this subscription flow supports `--headless` and `--code`. On a machine without a browser:
 
 ```
 kot login --headless            # prints the authorization URL and exits
@@ -46,10 +50,11 @@ Supported: `anthropic`, `anthropic-oauth`, `openai`, `openai-codex`, `gemini`, `
 
 For MiniMax pay-as-you-go, run `kot config set key minimax` or set `MINIMAX_API_KEY`. For an M Plan subscription, run `kot config set key minimax-plan` or set `MINIMAX_PLAN_KEY`. Both routes use Anthropic Messages, but each uses its own key. If both are configured, set `provider` in `Recognize` to choose which account to use.
 
-Credentials are connected in two ways:
+Choose the sign-in method for your provider:
 
+- Claude Platform — `kot login --provider anthropic` uses the active `ant` profile;
 - OAuth subscription — `kot login --provider anthropic-oauth` for Claude Pro/Max and `kot login --provider openai-codex` for ChatGPT Plus/Pro; tokens are stored in `auth/`;
-- API key — `kot config set key <provider>`; `anthropic` is the Anthropic API-key-only route and the key is written to `providers.json`.
+- API key — `kot config set key <provider>` stores the key in `providers.json` for providers that accept keys.
 
 `lmstudio`, `lmstudio-native` and `ollama` run locally without a key. `openai-generic` requires an explicit base URL and accepts an optional key. Key resolution order at runtime: environment variable → `providers.json` → the external `api_key_helper`.
 

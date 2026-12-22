@@ -23,15 +23,19 @@ kot web --new             # печатает адрес, открывающий 
 | Команда                                                           | Назначение                                                                                                  |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `kot web`                                                         | веб-интерфейс (команда по умолчанию)                                                                        |
-| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex]` | вход в подписку по OAuth; Claude-подписка использует провайдер `anthropic-oauth`                            |
-| `kot logout [--provider <имя>]`                                   | удалить сохранённый токен подписки                                                                          |
+| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex]` | Войти в Claude Platform или по подписке. По умолчанию — `anthropic-oauth`. |
+| `kot logout [--provider <имя>]`                                   | Выйти из выбранного аккаунта. По умолчанию — `anthropic-oauth`. |
 | `kot config show`                                                 | показать действующую конфигурацию (секреты скрыты)                                                          |
 | `kot config set provider <имя> [--base-url …]`                    | закрепить провайдера по умолчанию                                                                           |
 | `kot config set model <id>`                                       | закрепить модель по умолчанию                                                                               |
 | `kot config set key <провайдер>`                                  | сохранить API-ключ (скрытый ввод)                                                                           |
 | `kot doctor [--live [--provider <name>] [--model <id>]]`         | проверка окружения, конфигурации и учётных данных; `--live` делает минимальный реальный запрос к провайдеру, `--provider`/`--model` выбирают другой только для этой проверки |
 
-Обычный вход печатает адрес авторизации и принимает код со страницы успеха в том же запуске. На машине без браузера вход выполняется в два вызова:
+**Claude Platform (`anthropic`).** Выполните `kot login --provider anthropic` и выберите в браузере организацию и рабочее пространство. При первом обращении KOT извлекает встроенный CLI `ant` в `~/.kot/bin/`. Устанавливать его отдельно или менять `PATH` не нужно. Если Вы уже вошли через `ant`, KOT использует активный профиль без повторного входа. Токены хранит и обновляет `ant`. Для выбора именованного профиля задайте `ANTHROPIC_PROFILE`, для смены каталога профилей — `ANTHROPIC_CONFIG_DIR`. Проверить авторизацию можно командой `kot config show`. Команда `kot logout --provider anthropic` завершает сеанс активного профиля Platform, в том числе для других клиентов с этим профилем. На подписку Claude Pro/Max она не влияет.
+
+Запросы оплачиваются со счёта рабочего пространства Platform. Для `anthropic` KOT не использует `ANTHROPIC_API_KEY`, ключ из `providers.json` или внешний помощник для ключей. Оставьте `force_login_method` незаданным.
+
+**Claude Pro/Max (`anthropic-oauth`).** Команда `kot login` печатает адрес авторизации и принимает код со страницы успеха. Флаги `--headless` и `--code` относятся только к этой подписке. На машине без браузера выполните две команды:
 
 ```
 kot login --headless            # печатает адрес авторизации и завершает работу
@@ -46,10 +50,11 @@ kot login --code <КОД>          # завершает вход кодом со
 
 Для MiniMax с оплатой по API выполните `kot config set key minimax` или задайте `MINIMAX_API_KEY`. Для подписки M Plan выполните `kot config set key minimax-plan` или задайте `MINIMAX_PLAN_KEY`. Оба маршрута используют Anthropic Messages, но у каждого свой ключ. Если настроены оба, укажите `provider` в `Recognize`, чтобы выбрать, какой ключ использовать.
 
-Учётные данные подключаются двумя путями:
+Выберите способ входа для своего провайдера:
 
+- Claude Platform — `kot login --provider anthropic` использует активный профиль `ant`;
 - подписка по OAuth — `kot login --provider anthropic-oauth` для Claude Pro/Max и `kot login --provider openai-codex` для ChatGPT Plus/Pro; токены хранятся в `auth/`;
-- API-ключ — `kot config set key <провайдер>`; `anthropic` — Anthropic-маршрут только по API-ключу, ключ пишется в `providers.json`.
+- API-ключ — `kot config set key <провайдер>` сохраняет ключ в `providers.json` для провайдеров, которые принимают ключи.
 
 `lmstudio`, `lmstudio-native` и `ollama` работают локально без ключа. `openai-generic` требует явный базовый URL и принимает необязательный ключ. Порядок разрешения ключа при работе: переменная окружения → `providers.json` → внешний помощник `api_key_helper`.
 

@@ -134,7 +134,13 @@ kot                                       # Web 界面：http://127.0.0.1:8080
 kot web --workspace C:\projects\my-app    # 直接在项目目录中打开
 ```
 
-首次运行且没有任何设置时，它会引导你选择提供商、输入凭据、挑选模型，然后写入 `settings.json`。订阅用 `kot login --provider anthropic-oauth`（Claude Pro/Max）或 `kot login --provider openai-codex`（ChatGPT Plus/Pro）登录，API key 用 `kot config set key <provider>` 保存。其余命令、无浏览器环境下的登录以及完整的提供商列表，见[参考手册](guides/reference-zh.md)。
+首次启动时，KOT 会引导你选择提供商、登录并选择模型，然后将设置保存到 `settings.json`。
+
+- **Claude Platform：**运行 `kot login --provider anthropic`。KOT 已内置官方 `ant` CLI，无需另行安装或提供 API 密钥。Platform 用量与 Claude 订阅分开计费。
+- **订阅：**Claude Pro/Max 使用 `kot login --provider anthropic-oauth`，ChatGPT Plus/Pro 使用 `kot login --provider openai-codex`。
+- **使用 API 密钥的提供商：**运行 `kot config set key <provider>`。
+
+有关配置文件、无浏览器登录和完整的提供商列表，请参阅[参考手册](guides/reference-zh.md)。
 
 ## 这里没有、也不会有的东西
 

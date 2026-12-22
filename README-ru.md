@@ -134,7 +134,13 @@ kot                                       # веб-интерфейс на http:
 kot web --workspace C:\projects\my-app    # сразу в каталоге проекта
 ```
 
-Первый запуск без настроек сам проведёт через выбор провайдера, ввод учётных данных и выбор модели и запишет `settings.json`. Подписка подключается командой `kot login --provider anthropic-oauth` (Claude Pro/Max) или `kot login --provider openai-codex` (ChatGPT Plus/Pro), API-ключ — командой `kot config set key <провайдер>`. Остальные команды, вход на машине без браузера и весь список провайдеров — в [справочнике](guides/reference-ru.md).
+При первом запуске KOT предложит выбрать провайдера, войти в аккаунт и выбрать модель. Настройки сохраняются в `settings.json`.
+
+- **Claude Platform:** `kot login --provider anthropic`. Официальный CLI `ant` встроен в KOT. Отдельная установка и API-ключ не нужны. Использование Platform оплачивается отдельно от подписки Claude.
+- **Подписки:** `kot login --provider anthropic-oauth` для Claude Pro/Max или `kot login --provider openai-codex` для ChatGPT Plus/Pro.
+- **Провайдеры с API-ключами:** `kot config set key <провайдер>`.
+
+Профили, вход без браузера и полный список провайдеров — в [справочнике](guides/reference-ru.md).
 
 ## Чего здесь нет и не будет
 

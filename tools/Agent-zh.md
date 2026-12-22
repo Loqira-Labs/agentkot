@@ -223,13 +223,15 @@ depends_on = ["approve"]
 
 切换自身域内一个存活队友的提供方/模型。从下一轮起生效；在新配对上第一轮会重新读取完整历史（旧配对的提示缓存被作废）。
 
+别名不区分大小写，解析为 Anthropic 模型 ID。`opus` 选择默认的 Opus 版本。若要使用其他 Opus 版本或 OpenRouter 模型，请传入 `Agent{list_models}` 为目标提供商列出的完整 ID（含命名空间前缀）。显式 ID 保留原有大小写。
+
 参数：
 
 | parameter | type | required | default | meaning |
 |---|---|---|---|---|
 | operation | string | yes | — | `"set_model"` |
 | name | string | yes | — | 队友的邮件名称 |
-| model | string | yes | — | 来自目标提供方目录的目标模型 id |
+| model | string | yes | — | 完整模型 ID 或别名 `sonnet`、`opus`、`haiku` |
 | provider | string | no | current provider | 目标提供方 |
 
 返回 `set_model`：`applied`、`name`、`session_id`、`old_provider`/`old_model`、`new_provider`/`new_model`、`event_id`、`publication_pending`、`metadata_pending`、`delivery_pending`、`reason`/`roster`（拒绝时）。
@@ -262,7 +264,7 @@ depends_on = ["approve"]
 
 ### Provider/model/reasoning-effort inheritance and override
 
-- `model`：无值时，继承父会话的模型。别名 `sonnet`、`opus`、`haiku`（不区分大小写）解析为对应 Anthropic 层级的当前规范 id（`claude-<tier>-<version>`）；任何其他非空 id 原样传递，不做静默替换。当子代理的提供方发布模型目录时，目录之外的 id 和不具备聊天资格的模型会在子代理启动前被拒绝；没有目录的提供方原样接收该 id。
+- `model`：无值时，继承父会话的模型。别名 `sonnet`、`opus`、`haiku`（不区分大小写）解析为对应 Anthropic 层级的当前规范 id（`claude-<tier>-<version>`）。除非目录将模型标记为不支持聊天，否则显式 ID 将原样传递。
 - `provider`：无值时，继承父会话的提供方。覆盖时，整个子代理启动都运行在该提供方上；未注册名称是错误。设置了 `provider` 时，使用传入的 `model` 或该提供方的默认模型；父会话的模型不会跨提供方泄漏。
 - `effort`：显式值优先于继承；跨提供方的子代理不继承父会话的级别；`off` 在提供方支持时禁用推理。
 
@@ -341,7 +343,7 @@ depends_on = ["approve"]
 切换队友的模型并检查代理：
 
 ```json
-{"operation": "set_model", "name": "reviewer", "provider": "anthropic", "model": "claude-<model>-<version>"}
+{"operation": "set_model", "name": "reviewer", "provider": "anthropic", "model": "sonnet"}
 ```
 
 ```json

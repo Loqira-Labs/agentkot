@@ -23,15 +23,19 @@ kot web --new             # 打印直接打开新会话的 URL
 | 命令                                                              | 用途                                                              |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `kot web`                                                         | Web 界面（默认命令）                                              |
-| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex]` | 通过 OAuth 进行订阅登录；Claude 订阅使用 `anthropic-oauth` 提供商 |
-| `kot logout [--provider <name>]`                                  | 删除已存储的订阅令牌                                              |
+| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex]` | 登录 Claude Platform 或订阅账户。默认为 `anthropic-oauth`。 |
+| `kot logout [--provider <name>]`                                  | 退出所选账户。默认为 `anthropic-oauth`。 |
 | `kot config show`                                                 | 显示生效配置（密钥已掩码）                                        |
 | `kot config set provider <name> [--base-url …]`                   | 固定默认提供商                                                    |
 | `kot config set model <id>`                                       | 固定默认模型                                                      |
 | `kot config set key <provider>`                                   | 存储一个 API key（隐藏输入）                                      |
 | `kot doctor [--live [--provider <name>] [--model <id>]]`         | 检查环境、配置和凭据；`--live` 会对提供商执行一次最小化的真实请求，`--provider`/`--model` 仅为这次检查指定另一个提供商或模型 |
 
-普通登录会在同一次运行中打印授权 URL，并从成功页接收授权码。在没有浏览器的机器上，登录需要两次调用：
+**Claude Platform（`anthropic`）。** 运行 `kot login --provider anthropic`，在浏览器中选择组织和工作区。首次使用时，KOT 会将内置的 `ant` CLI 解压到 `~/.kot/bin/`，无需另行安装或修改 `PATH`。如果已通过 `ant` 登录，KOT 会直接使用当前配置文件，无需再次登录。凭据由 `ant` 保存和刷新。可用 `ANTHROPIC_PROFILE` 指定配置文件名，用 `ANTHROPIC_CONFIG_DIR` 指定配置目录。运行 `kot config show` 查看登录状态。`kot logout --provider anthropic` 会注销当前 Platform 配置文件，使用同一配置文件的其他客户端也会退出登录，但不影响 Claude Pro/Max 订阅。
+
+Platform 请求按工作区计费。对于 `anthropic`，KOT 不使用 `ANTHROPIC_API_KEY`、`providers.json` 中的密钥或外部密钥助手。请勿为该提供商设置 `force_login_method`。
+
+**Claude Pro/Max（`anthropic-oauth`）。** `kot login` 会打印授权网址并接收成功页面上的授权码。`--headless` 和 `--code` 仅适用于此订阅。若当前机器没有浏览器，请分两步登录：
 
 ```
 kot login --headless            # 打印授权 URL 后退出
@@ -46,10 +50,11 @@ kot login --code <CODE>         # 用成功页上的授权码完成登录
 
 使用 MiniMax 按量付费 API 时，运行 `kot config set key minimax` 或设置 `MINIMAX_API_KEY`。使用 M Plan 订阅时，运行 `kot config set key minimax-plan` 或设置 `MINIMAX_PLAN_KEY`。两种方式都使用 Anthropic Messages，但密钥各自独立。如果两者都已配置，请在 `Recognize` 中指定 `provider` 以选择计费方式。
 
-凭据有两种接入方式：
+根据提供商选择登录方式：
 
+- Claude Platform：`kot login --provider anthropic` 使用当前 `ant` 配置文件；
 - OAuth 订阅——Claude Pro/Max 使用 `kot login --provider anthropic-oauth`，ChatGPT Plus/Pro 使用 `kot login --provider openai-codex`；令牌存储在 `auth/` 中；
-- API key——`kot config set key <provider>`；`anthropic` 是仅 API key 的 Anthropic 路由，key 写入 `providers.json`。
+- API 密钥：对于支持密钥的提供商，`kot config set key <provider>` 会将密钥保存到 `providers.json`。
 
 `lmstudio`、`lmstudio-native` 和 `ollama` 无需 key 即可在本地运行。`openai-generic` 需要显式的 base URL，并接受可选的 key。运行时的 key 解析顺序：环境变量 → `providers.json` → 外部 `api_key_helper`。
 

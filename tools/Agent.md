@@ -223,13 +223,15 @@ Constraints: the live state comes from the state probe; for a non-live session t
 
 Switches the provider/model of a live teammate in the own domain. Applied from the next turn; the first turn on the new pair re-reads the full history (the old pair's prompt cache is invalidated).
 
+Aliases are case-insensitive and resolve to Anthropic model IDs. `opus` selects the default Opus tier. To use another Opus version or an OpenRouter model, pass the exact ID from `Agent{list_models}` for that provider, including its namespace. Explicit IDs retain their case.
+
 Parameters:
 
 | parameter | type | required | default | meaning |
 |---|---|---|---|---|
 | operation | string | yes | — | `"set_model"` |
 | name | string | yes | — | the teammate's mail name |
-| model | string | yes | — | target model id from the target provider's catalog |
+| model | string | yes | — | An explicit model ID or the `sonnet`, `opus` or `haiku` alias |
 | provider | string | no | current provider | target provider |
 
 Returns `set_model`: `applied`, `name`, `session_id`, `old_provider`/`old_model`, `new_provider`/`new_model`, `event_id`, `publication_pending`, `metadata_pending`, `delivery_pending`, `reason`/`roster` (on refusal).
@@ -262,7 +264,7 @@ The `to` recipient is an owned agent (an explicit name or an unnamed delegate's 
 
 ### Provider/model/reasoning-effort inheritance and override
 
-- `model`: with no value, the parent's model is inherited. Aliases `sonnet`, `opus` and `haiku` (case-insensitive) resolve to the current canonical id of that Anthropic tier (`claude-<tier>-<version>`); any other non-empty id is passed through as-is, without silent substitution. When the child's provider publishes a model catalog, an id outside that catalog and a model that is not chat-eligible are rejected before the child starts; a provider without a catalog receives the id as-is.
+- `model`: with no value, the parent's model is inherited. Aliases `sonnet`, `opus` and `haiku` (case-insensitive) resolve to the current canonical id of that Anthropic tier (`claude-<tier>-<version>`). An explicit ID is passed through unless the catalog marks it as unavailable for chat.
 - `provider`: with no value, the parent's provider is inherited. On override, the entire child launch runs on this provider; an unregistered name is an error. With a `provider` set, the passed `model` or that provider's default is used; the parent's model does not leak across providers.
 - `effort`: an explicit value wins over inheritance; cross-provider children do not inherit the parent's level; `off` disables reasoning where the provider supports it.
 
@@ -341,7 +343,7 @@ Messaging a teammate and stopping it:
 Switching a teammate's model and inspecting agents:
 
 ```json
-{"operation": "set_model", "name": "reviewer", "provider": "anthropic", "model": "claude-<model>-<version>"}
+{"operation": "set_model", "name": "reviewer", "provider": "anthropic", "model": "sonnet"}
 ```
 
 ```json
