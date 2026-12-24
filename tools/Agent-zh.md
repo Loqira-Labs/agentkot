@@ -213,11 +213,21 @@ depends_on = ["approve"]
 
 ### status
 
-列出调用会话自身域内的代理：队友（按名称排序），然后是委派代理，附生命期和存活状态。对队友而言，即其自己的后台搜索。无参数。
+列出调用者的队友和委派代理及其生命周期与实时状态。队友还能看到同一负责人名下、同一具名团队中的其他活跃成员（`kind: peer`）。无需参数。
 
 返回 `status` 及行：`name`、`address`（仅对无名称的委派代理、在其运行期间）、`kind`、`team`、`agent_id`、`session_id`、`lifecycle`、`live_state`（`running`/`idle`/`closed`，或缺省）、`model`、`provider`、`pending_mail`、`last_wake_error`。
 
 约束：存活状态来自状态探测；对非存活会话，探测字段缺省，model/provider 来自启动记录。状态不凭空捏造。
+
+### clean_history
+
+用 `status` 查找直属在线子代理的确切名称，或同一负责人名下、同一具名团队中的队友名称。必须提供 `name` 和 `mode`（`no_images` 或 `no_tools`，见 [History.clean](History-zh.md#clean)）。不能指定自己、负责人、整支团队、有歧义的名称或跨域地址。清理自己的历史请使用 `History.clean`。
+
+回执只表示已加入队列。最终结果会单独送达，并带有相同的 `request_id`。目标和负责人可获取归档路径，队友只能收到计数，不含路径。空闲目标不会被唤醒。如需继续工作，请等待清理成功，再单独调用 `send`。`resume` 仅用于 `workflow`。
+
+```json
+{"operation": "clean_history", "name": "reviewer", "mode": "no_tools"}
+```
 
 ### set_model
 
@@ -289,7 +299,7 @@ depends_on = ["approve"]
 
 - 子代理和队友不做编排：任意的 `spawn`/`delegate`/`hire`/`workflow` 被禁止。只有编排（主）会话能启动子代理。
 - 具有受限研究授权的会话（在其首条消息中声明）能同步启动一次性只读的 `Explore`/`Planner`。
-- 队友还能使用 `Search{mode:"smart"}`，并启动只读的后台搜索 `Agent{delegate, subagent_type:"Explore"}`；`status`/`stop` 只管理它自己的搜索。解散队友会取消其搜索。短生命期子代理两者都不具备。
+- 队友还可使用 `Search{mode:"smart"}` 和 `Agent{delegate, subagent_type:"Explore"}` 启动只读后台搜索。队友只能停止自己的搜索。解散队友时，其搜索也会被取消。短期子代理不具备这两项能力。
 - `send` 对运行中的子代理也可用：它可以在工作期间随时回复主代理。
 - 同一团队的队友共享一个公共 `Plan` 任务板。
 

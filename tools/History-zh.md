@@ -1,6 +1,6 @@
 # History
 
-用于读取已记录的聊天历史的工具：从会话记录中恢复过去的工具结果、列出它们、准备用于启动子代理的历史切片，并列出会话。返回的是执行时刻记录的字节，而不是已更改的当前文件。一个工具，五个操作，通过 `operation` 字段区分：`recover`、`query`、`fork`、`list_sessions`、`compact`。
+`recover` 和 `query` 用于读取已记录的结果，`fork` 用于提取历史片段，`list_sessions` 用于查找会话。`compact` 调用模型压缩较早的上下文，`clean` 则直接清理当前会话中的指定内容，不调用模型。读取的是调用时记录的数据，而非文件的当前内容。
 
 作用域（`scope`）：`session`（仅当前会话）、`project`（项目的所有会话）和 `global`（机器上的所有项目）。默认值：主代理为 `project`，子代理为 `session`。`global` 是只读的，且仅限主代理；`fork` 拒绝 `global`。子代理显式使用 `project` 或 `global` 作用域时会收到一个错误。
 
@@ -77,6 +77,19 @@
 | text | string | 否 | 不筛选 | 对标题或第一条提示做的大小写不敏感的子串匹配 |
 
 筛选条件以逻辑 AND 组合（时间截断 → 文本 → 数量）。无效的 `active_since` 是一个错误。返回 `sessions`——一个记录列表，包含 `session_id`、`project_key`（仅 `global` 作用域）、`started_at`、`last_activity_at`、`message_count_estimate`（近似估计值）、`first_user_text`、`title`、`is_current` 和 `is_sidechain`。
+
+### clean
+
+只清理**调用者自己的会话**。仅传入 `operation` 和 `mode`。要清理其他在线智能体的历史，请使用 [Agent.clean_history](Agent-zh.md#clean_history)。
+
+- `no_images` 将图片（包括工具结果中的图片）替换为文字标记，保留文本和调用记录。
+- `no_tools` 将每组连续的工具调用及其结果替换为一条独立的计数消息，例如 `Files.read — 2, Shell — 1`。如果两组调用之间有文本，则分别计数。用户附件保留，工具返回的图片随结果一起移除。
+
+工具先返回带有 `request_id` 的排队回执。当前批次执行完毕后，KOT 先保存清理前的完整历史（包括已压缩的部分），再执行清理。完成消息列出计数和归档路径，或说明失败原因。归档写入失败时，历史保持不变。移除的结果不会出现在 `query`、`recover` 或新的历史分支中。清理不会撤销文件修改，也不会创建新会话。
+
+```json
+{"operation": "clean", "mode": "no_images"}
+```
 
 ### compact
 

@@ -213,11 +213,21 @@ Constraints: as for `current_model`.
 
 ### status
 
-Lists the agents of the calling session's own domain: teammates (sorted by name), then delegates, with lifecycle and live state. For a teammate, these are its own background searches. No parameters.
+Lists the caller’s teammates and delegates with their lifecycle and live state. Teammates also see active peers on the same named team under the same owner (`kind: peer`). No parameters.
 
 Returns `status` with rows: `name`, `address` (only for an unnamed delegate, while it runs), `kind`, `team`, `agent_id`, `session_id`, `lifecycle`, `live_state` (`running`/`idle`/`closed`, or absent), `model`, `provider`, `pending_mail`, `last_wake_error`.
 
 Constraints: the live state comes from the state probe; for a non-live session the probe fields are absent and model/provider come from the launch record. The state is not invented.
+
+### clean_history
+
+Use `status` to find the exact `name` of a live subordinate or a peer on the same named team under the same owner. Supply `name` and `mode` (`no_images` or `no_tools`, as in [History.clean](History.md#clean)). Self, the lead, broadcasts, ambiguous names and cross-domain addresses are rejected. For your own history, use `History.clean`.
+
+The receipt confirms queueing, not completion. The result arrives separately with the same `request_id`. The target and owner get the archive path; peers get counts without the path. An idle target stays idle. To continue, wait for success and use `send` separately. `resume` belongs to `workflow` only.
+
+```json
+{"operation": "clean_history", "name": "reviewer", "mode": "no_tools"}
+```
 
 ### set_model
 
@@ -289,7 +299,7 @@ Two consecutive identical (normalized) gate outputs are a "no progress" escalati
 
 - Children and teammates do not orchestrate: arbitrary `spawn`/`delegate`/`hire`/`workflow` are forbidden. Only the orchestrating (main) session can spawn sub-agents.
 - A session with a restricted research grant (declared in its first message) can synchronously spawn one-shot read-only `Explore`/`Planner`.
-- A teammate additionally uses `Search{mode:"smart"}` and launches background read-only searches `Agent{delegate, subagent_type:"Explore"}`; it manages only its own searches with `status`/`stop`. Dissolving the teammate cancels its searches. A short-lived child gets neither.
+- A teammate can use `Search{mode:"smart"}` and launch read-only background searches with `Agent{delegate, subagent_type:"Explore"}`. It can stop only its own searches. Dissolving the teammate cancels them. Short-lived children receive neither capability.
 - `send` is available to a running child as well: it can reply to the lead at any point during the work.
 - Teammates in one team share a common `Plan` board.
 

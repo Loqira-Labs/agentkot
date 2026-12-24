@@ -99,6 +99,15 @@ A child gets an isolated session and its own virtual files layer; when needed, a
 - **Context compaction** — the older prefix is folded into a summary while the most recent messages stay verbatim. Before folding, the full history is written to an archive next to the session, and the transcript itself stays untruncated. For sub-agents automatic compaction is on, for the main session it is off and runs on demand.
 - **Virtual files layer** — the agent's edits accumulate separately from disk and reach it on sync. The layer is restored from the transcript after a restart.
 
+### Clean history
+
+Choose **Clean history** in the main chat or the window of a live agent. The menu applies to that conversation only.
+
+- **Remove images** (`no_images`) replaces images in messages and tool results with markers. Text and tool calls stay in place.
+- **Replace each tool run** (`no_tools`) removes calls and their results, including images returned by tools. Each consecutive run becomes a separate message with counts by tool and operation. Text between runs and attachments you supplied stay in place.
+
+KOT processes the request after the current tool batch. Wait for the completion message, then use **Open full archive** to view the original JSONL snapshot. If the archive cannot be saved, the history stays intact. Cleaning does not call a model or wake an idle agent. `ctx` shows the estimated size of the remaining context until the next model response; cumulative token usage is unchanged.
+
 ## Data on disk
 
 The configuration directory is `~/.kot` (overridden by `KOT_CONFIG_DIR`).

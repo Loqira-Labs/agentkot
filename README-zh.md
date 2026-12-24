@@ -49,6 +49,7 @@
 - `providers.json` 中的每个 key 立刻成为可用的启动目标——无需单独配置；
 - `Agent{spawn|delegate|hire, provider, model, effort}` ——助手在所选的提供商上启动，父级的模型绝不会跨提供商泄露；
 - `Agent{set_model}` ——在两轮之间把活跃的队友切换到另一个提供商和模型；
+- 在主聊天或在线智能体窗口顶部选择 **Clean history**，即可移除图片，或将工具调用及其结果替换为计数消息。KOT 会先保存完整归档，无需新建会话。[了解详情](tools/History-zh.md#clean)
 - 流水线步骤和团队步骤成员各自携带自己的 `provider` 和 `model`；
 - `kot web --search-provider … --search-model …` ——语义搜索交给一个独立的轻量提供商。
 
@@ -161,13 +162,13 @@ kot web --workspace C:\projects\my-app    # 直接在项目目录中打开
 
 | 工具                                   | 作用                                                                           |
 | -------------------------------------- | ------------------------------------------------------------------------------ |
-| [Agent](tools/Agent-zh.md)             | 生成子智能体、雇佣队友、智能体之间通信、持久流水线、选择子智能体的提供商和模型 |
+| [Agent](tools/Agent-zh.md)             | 启动子智能体、管理队友和工作流、发送消息、切换模型以及清理其他智能体的历史 |
 | [Shell](tools/Shell-zh.md)             | 在主机 shell 中执行命令、带监视器的后台任务、持久交互式 shell 会话             |
 | [Search](tools/Search-zh.md)           | 按模式搜索文件、按正则表达式搜索内容、语义搜索                                 |
 | [Files](tools/Files-zh.md)             | 通过私有虚拟层读写文件、结构化代码读取、目录、notebook 和图像                  |
 | [Plan](tools/Plan-zh.md)               | 会话清单、带负责人和依赖的持久任务图、规划模式                                 |
 | [Memory](tools/Memory-zh.md)           | 带作用域的持久笔记、搜索以及会话开始时的自动预取                               |
-| [History](tools/History-zh.md)         | 读取已记录的历史、恢复过往结果、用于启动子智能体的历史切片、上下文压缩         |
+| [History](tools/History-zh.md)         | 查找已记录的结果、提取历史片段、压缩上下文或清理当前对话 |
 | [Media](tools/Media-zh.md)             | 通过已配置模型生成图像、视频、音乐和语音                                       |
 | [Recognize](tools/Media-zh.md#recognize) | 分析原始图片、音频、文档和视频 |
 | [Tools](tools/Tools-zh.md)             | 管理智能体自己的工具集：添加、移除、搜索、调用                                 |

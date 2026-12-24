@@ -49,6 +49,7 @@ How it is enabled:
 - every key in `providers.json` becomes a launch target right away — no separate setup;
 - `Agent{spawn|delegate|hire, provider, model, effort}` — the helper starts on the chosen provider, and the parent's model never leaks across providers;
 - `Agent{set_model}` — a live teammate switches to another provider and model between turns;
+- Clean up the current conversation without starting a new session. In the chat header or a live agent’s window, choose **Clean history** to remove images or replace tool exchanges with counts. KOT saves a full archive first. [History](tools/History.md#clean)
 - a pipeline step and a team-step member carry their own `provider` and `model`;
 - `kot web --search-provider … --search-model …` — semantic search moves to a separate, light provider.
 
@@ -161,13 +162,13 @@ Agent tools — every row leads to the full description: operations, parameters,
 
 | Tool                                | What it does                                                                                                           |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| [Agent](tools/Agent.md)             | spawning sub-agents, hiring teammates, mail between agents, durable pipelines, choosing the child's provider and model |
+| [Agent](tools/Agent.md)             | launch sub-agents, manage teammates and workflows, send messages, switch models and clean another agent’s history |
 | [Shell](tools/Shell.md)             | commands in the host shell, background tasks with monitors, persistent interactive shell sessions                      |
 | [Search](tools/Search.md)           | file search by pattern, content search by regular expression, semantic search                                          |
 | [Files](tools/Files.md)             | reading and editing files through a private virtual layer, structural code reads, directories, notebooks and images    |
 | [Plan](tools/Plan.md)               | the session checklist, a durable task graph with owners and dependencies, planning mode                                |
 | [Memory](tools/Memory.md)           | durable notes with scopes, search and automatic prefetch at session start                                              |
-| [History](tools/History.md)         | reading the recorded history, recovering past results, a history slice for launching a child, context compaction       |
+| [History](tools/History.md)         | find recorded results, fork a history slice, compact context or clean the current conversation |
 | [Media](tools/Media.md)             | image, video, music and speech generation through the configured models                                                |
 | [Recognize](tools/Media.md#recognize) | analyze original images, audio clips, documents and videos |
 | [Tools](tools/Tools.md)             | managing the agent's own tool set: add, remove, search, invoke                                                         |

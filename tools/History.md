@@ -1,6 +1,6 @@
 # History
 
-A tool for reading the recorded chat history: recovers past tool results from the transcript, lists them, prepares a history slice for launching a child, and lists sessions. Returns the bytes recorded at the moment of execution, not the changed current file. One tool with five operations distinguished by the `operation` field: `recover`, `query`, `fork`, `list_sessions`, `compact`.
+Use `recover` and `query` to read recorded results, `fork` to prepare a history slice and `list_sessions` to find conversations. `compact` folds older context with a model. `clean` removes selected content in place without calling a model. Recorded results reflect the original call, not the current file.
 
 Scopes (`scope`): `session` (only the current session), `project` (all sessions of the project), and `global` (all projects on the machine). Defaults: `project` for the main agent, `session` for a sub-agent. `global` is read-only and main-agent-only; `fork` rejects `global`. A sub-agent with the explicit `project` or `global` scope receives an error.
 
@@ -77,6 +77,19 @@ Lists the sessions of the scope, from most recent activity to oldest, to pick on
 | text | string | no | no filter | a case-insensitive substring over the title or the first prompt |
 
 Filters are combined with logical AND (time cutoff → text → limit). An invalid `active_since` is an error. Returns `sessions` — a list of records with `session_id`, `project_key` (only for `global`), `started_at`, `last_activity_at`, `message_count_estimate` (an approximate estimate), `first_user_text`, `title`, `is_current`, and `is_sidechain`.
+
+### clean
+
+Cleans **only the calling session**. Supply `operation` and `mode` only. For another live agent, use [Agent.clean_history](Agent.md#clean_history).
+
+- `no_images` replaces images with text markers, including images inside tool results. Calls and text are preserved.
+- `no_tools` replaces each consecutive run of tool calls and results with a separate count message, for example `Files.read — 2, Shell — 1`. A text message between two runs keeps the counts separate. User attachments stay; images returned by tools go with their results.
+
+The tool returns a queue receipt with a `request_id`. After the current tool batch, KOT saves the full pre-clean history, including previously compacted sections, then applies the change. The completion message gives the counts and archive path, or reports a failure. A failed archive write leaves history intact. Removed results no longer appear in `query`, `recover` or new forks. Cleaning does not undo file edits or start another session.
+
+```json
+{"operation": "clean", "mode": "no_images"}
+```
 
 ### compact
 
