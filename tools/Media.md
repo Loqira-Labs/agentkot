@@ -101,11 +101,18 @@ Creates music or synthesizes speech — the route is chosen by the model kind.
 | `duration_seconds` | integer | no | absent | a duration hint in whole seconds, minimum 1; music models only |
 | `voice` | string | no | absent | the voice identifier; required for speech-synthesis models |
 | `speed` | number | no | absent | the speech speed; finite and positive |
-| `format` | string | no | `"wav"` for speech | the audio format; for speech-synthesis models |
+| `format` | string | no | music: `mp3`; speech: `wav` | output encoding supported by the selected model |
 
 Returns: `saved`, `usage`, `request_id` and, for music, `description`.
 
-For a music model (`AudioGeneration`) the parameters `voice`, `speed`, and `format` are forbidden — passing them gives an error. For a speech-synthesis model (`TextToSpeech`) the `voice` parameter is required and `duration_seconds` is forbidden.
+For music (`AudioGeneration`), omit `voice` and `speed`. For speech (`TextToSpeech`), `voice` is required and `duration_seconds` is not accepted.
+
+With `provider: "gemini"`, select a model ID from `Agent{list_models}`:
+
+- **Lyria** generates full-length tracks in 48 kHz stereo. The default is MP3 (192 kbps); use `format: "wav"` for 16-bit PCM in a WAV file. `duration_seconds` is a prompt hint, not an exact cut. Aim for 45–300 seconds.
+- **Lyria Clip** generates 30-second MP3 clips. Requesting WAV is rejected before sending the request.
+
+The `description` field includes any plan or lyrics returned with the track. KOT checks the returned format and audio structure before saving, without transcoding. A blocked response, missing audio or a format mismatch does not produce a file.
 
 ## Recognize
 
@@ -229,10 +236,12 @@ Create music and synthesize speech:
 ```json
 {
   "operation": "generate_audio",
+  "provider": "gemini",
   "model": "<music-model-id>",
   "prompt": "a calm ambient theme",
+  "format": "wav",
   "save_to": "track.wav",
-  "duration_seconds": 30
+  "duration_seconds": 60
 }
 ```
 

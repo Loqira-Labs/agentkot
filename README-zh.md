@@ -65,6 +65,8 @@
 
 在这里，生成只是智能体的一个普通工具，而不是要单独订阅、单独开一个标签页的另一个服务。智能体自己写提示词，通过已配置的模型生成图像、视频、音乐或语音，并把文件保存到项目里。生成模型与对话模型分开选择；有哪些媒体模型可用，智能体自己通过 `Agent{list_models}` 就能看到。
 
+使用 Gemini 时，[Media](tools/Media-zh.md#generate_audio) 可将 Lyria 生成的完整曲目保存为 MP3 或 WAV。若要生成 30 秒的循环片段，请选择单独的 Clip 模型。
+
 <p align="center">
   <img src="assets/media.gif" width="100%" alt="请求、Media 调用以及生成的图像文件" />
   <br />

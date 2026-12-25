@@ -65,6 +65,8 @@ The model started to struggle, or the quota ran out — switch the provider or t
 
 Generation is a regular agent tool here, not a separate service with a separate subscription in a separate tab. The agent writes the prompt itself, generates an image, a video, music or speech through the configured models, and saves the file into the project. The generation model is chosen separately from the chat model, and the agent sees which media models are available through `Agent{list_models}`.
 
+With Gemini, [Media](tools/Media.md#generate_audio) can save full-length Lyria tracks in MP3 or WAV. For a 30-second loop, choose the separate Clip model.
+
 <p align="center">
   <img src="assets/media.gif" width="100%" alt="A request, the Media call and the resulting image file" />
   <br />

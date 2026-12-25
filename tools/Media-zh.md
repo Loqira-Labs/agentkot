@@ -101,11 +101,18 @@
 | `duration_seconds` | integer | no | 无 | 以整秒为单位的时长提示，最小为 1；仅音乐模型 |
 | `voice` | string | no | 无 | 语音标识符；语音合成模型必填 |
 | `speed` | number | no | 无 | 语速；有限且为正数 |
-| `format` | string | no | 语音为 `"wav"` | 音频格式；用于语音合成模型 |
+| `format` | string | no | 音乐：`mp3`；语音：`wav` | 所选模型支持的音频编码格式 |
 
 返回：`saved`、`usage`、`request_id`，对于音乐还有 `description`。
 
-对于音乐模型（`AudioGeneration`），参数 `voice`、`speed` 和 `format` 被禁止——传入它们会返回错误。对于语音合成模型（`TextToSpeech`），`voice` 参数必填，`duration_seconds` 被禁止。
+生成音乐（`AudioGeneration`）时不要传入 `voice` 和 `speed`。合成语音（`TextToSpeech`）时必须提供 `voice`，且不能传入 `duration_seconds`。
+
+使用 `provider: "gemini"` 时，请从 `Agent{list_models}` 返回的列表中选择模型 ID：
+
+- **Lyria** 生成 48 kHz 立体声完整曲目，默认为 MP3（192 kbps）。指定 `format: "wav"` 可生成采用 16 位 PCM 编码的 WAV 文件。`duration_seconds` 仅在提示词中给出期望时长，不能保证精确长度。建议时长为 45–300 秒。
+- **Lyria Clip** 生成 30 秒的 MP3 片段。若指定 WAV，KOT 会在向提供商发送请求前拒绝该操作。
+
+模型随音频返回的创作计划或歌词会按顺序写入 `description`。保存前，KOT 会检查音频格式和结构，不进行转码。若请求被拦截、响应中没有音频或格式不匹配，则不会创建文件。
 
 ## Recognize
 
@@ -229,10 +236,12 @@
 ```json
 {
   "operation": "generate_audio",
+  "provider": "gemini",
   "model": "<music-model-id>",
   "prompt": "平静的氛围主题",
+  "format": "wav",
   "save_to": "track.wav",
-  "duration_seconds": 30
+  "duration_seconds": 60
 }
 ```
 

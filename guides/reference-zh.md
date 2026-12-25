@@ -58,6 +58,8 @@ kot login --code <CODE>         # 用成功页上的授权码完成登录
 
 `lmstudio`、`lmstudio-native` 和 `ollama` 无需 key 即可在本地运行。`openai-generic` 需要显式的 base URL，并接受可选的 key。运行时的 key 解析顺序：环境变量 → `providers.json` → 外部 `api_key_helper`。
 
+**使用 Gemini 生成音乐。** 调用 `Agent{list_models}` 并指定 `provider: "gemini"`，即可查看音乐模型的 ID。生成完整曲目时，在提示词中描述风格、乐器、人声和曲式。若要后期编辑，请指定 `format: "wav"`；省略 `format` 则默认生成 MP3。`save_to` 中的文件名应使用对应的扩展名。详见[音频生成](../tools/Media-zh.md#generate_audio)。
+
 发送给 provider 的回复上限是模型的最大输出。`providers.json` 中的 `<provider>_output_limit: true` 会把它限制为模型目录或 `models.json` 中的上限；没有该开关时，`ollama` 和 `lmstudio` 的请求不带上限。新建的 `providers.json` 会为 `ollama` 和 `lmstudio` 打开该开关；`kot config show` 和 `kot doctor` 会列出这些开关。
 
 模型目录内嵌在二进制里：每个模型都带有标识符、上下文窗口、输出上限、输入与输出模态、推理和工具支持，以及一个聊天资格标志。只有具备聊天资格的模型才能驱动会话；图像、视频和音频生成模型可供 Media 工具使用。完整目录（含媒体模型）由智能体通过 `Agent{list_models}` 读取；Web 界面在选择模型时列出聊天模型。

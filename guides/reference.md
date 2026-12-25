@@ -58,6 +58,8 @@ Choose the sign-in method for your provider:
 
 `lmstudio`, `lmstudio-native` and `ollama` run locally without a key. `openai-generic` requires an explicit base URL and accepts an optional key. Key resolution order at runtime: environment variable → `providers.json` → the external `api_key_helper`.
 
+**Music with Gemini.** Use `Agent{list_models}` with `provider: "gemini"` to find the music models. For a full-length track, describe the style, instruments, vocals and structure in the prompt. Ask for `format: "wav"` for editing, or omit `format` for MP3. Set `save_to` to a matching filename. See [audio generation](../tools/Media.md#generate_audio).
+
 The response limit sent to the provider is the model's maximum output. `<provider>_output_limit: true` in `providers.json` caps it at the limit from the model catalog or `models.json`; without the switch `ollama` and `lmstudio` receive no limit at all. A new `providers.json` turns the switch on for `ollama` and `lmstudio`; `kot config show` and `kot doctor` list the switches.
 
 The model catalog is embedded in the binary: every model carries an identifier, a context window, an output limit, input and output modalities, reasoning and tool support, and a chat-eligibility flag. Only a chat-eligible model can drive a session; image, video and audio generation models are available to the Media tool. The full catalog, media models included, is read by the agent through `Agent{list_models}`; the web interface lists chat models when picking one.
