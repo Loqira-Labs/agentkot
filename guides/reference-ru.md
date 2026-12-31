@@ -23,7 +23,7 @@ kot web --new             # печатает адрес, открывающий 
 | Команда                                                           | Назначение                                                                                                  |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `kot web`                                                         | веб-интерфейс (команда по умолчанию)                                                                        |
-| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex]` | Войти в Claude Platform или по подписке. По умолчанию — `anthropic-oauth`. |
+| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex\|kimi]` | Войти в Claude Platform или по подписке. По умолчанию — `anthropic-oauth`. |
 | `kot logout [--provider <имя>]`                                   | Выйти из выбранного аккаунта. По умолчанию — `anthropic-oauth`. |
 | `kot config show`                                                 | показать действующую конфигурацию (секреты скрыты)                                                          |
 | `kot config set provider <имя> [--base-url …]`                    | закрепить провайдера по умолчанию                                                                           |
@@ -46,14 +46,20 @@ kot login --code <КОД>          # завершает вход кодом со
 
 ## Провайдеры и модели
 
-Поддерживаются: `anthropic`, `anthropic-oauth`, `openai`, `openai-codex`, `gemini`, `deepseek`, `grok`, `openrouter`, `zai`, `moonshotai`, `minimax`, `minimax-plan`, `together`, `fireworks`, `lmstudio`, `lmstudio-native`, `ollama`, `openai-generic`.
+Поддерживаются: `anthropic`, `anthropic-oauth`, `openai`, `openai-codex`, `gemini`, `deepseek`, `grok`, `openrouter`, `zai`, `kimi`, `moonshot-api`, `minimax`, `minimax-plan`, `together`, `fireworks`, `lmstudio`, `lmstudio-native`, `ollama`, `openai-generic`.
+
+**Kimi Code (`kimi`).** Выполните `kot login --provider kimi`, выберите Global (`kimi.ai`, по умолчанию) или China (`kimi.com`) и откройте ссылку из терминала. Подтвердите код устройства, затем запустите `kot web --provider kimi`. KOT автоматически обновляет токен подписки. `kot logout --provider kimi` удаляет локальную авторизацию. Адрес определяется регионом, флаг `--base-url` не принимается.
+
+**Платформа Moonshot (`moonshot-api`).** Задайте `MOONSHOT_API_KEY` или выполните `kot config set key moonshot-api`. Адрес по умолчанию — `https://api.moonshot.ai/v1`. Для Китая выполните `kot config set provider moonshot-api --base-url https://api.moonshot.cn/v1`. Ключ платформы и авторизация Kimi Code независимы.
+
+При HTTP 500–504 и 520–524 KOT повторяет запрос со штатными задержками и лимитом попыток.
 
 Для MiniMax с оплатой по API выполните `kot config set key minimax` или задайте `MINIMAX_API_KEY`. Для подписки M Plan выполните `kot config set key minimax-plan` или задайте `MINIMAX_PLAN_KEY`. Оба маршрута используют Anthropic Messages, но у каждого свой ключ. Если настроены оба, укажите `provider` в `Recognize`, чтобы выбрать, какой ключ использовать.
 
 Выберите способ входа для своего провайдера:
 
 - Claude Platform — `kot login --provider anthropic` использует активный профиль `ant`;
-- подписка по OAuth — `kot login --provider anthropic-oauth` для Claude Pro/Max и `kot login --provider openai-codex` для ChatGPT Plus/Pro; токены хранятся в `auth/`;
+- подписки по OAuth: `anthropic-oauth`, `openai-codex`, `kimi`. Для входа выполните `kot login --provider <имя>`. Токены хранятся в `auth/`;
 - API-ключ — `kot config set key <провайдер>` сохраняет ключ в `providers.json` для провайдеров, которые принимают ключи.
 
 `lmstudio`, `lmstudio-native` и `ollama` работают локально без ключа. `openai-generic` требует явный базовый URL и принимает необязательный ключ. Порядок разрешения ключа при работе: переменная окружения → `providers.json` → внешний помощник `api_key_helper`.

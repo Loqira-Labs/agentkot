@@ -23,7 +23,7 @@ kot web --new             # 打印直接打开新会话的 URL
 | 命令                                                              | 用途                                                              |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `kot web`                                                         | Web 界面（默认命令）                                              |
-| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex]` | 登录 Claude Platform 或订阅账户。默认为 `anthropic-oauth`。 |
+| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex\|kimi]` | 登录 Claude Platform 或订阅账户。默认为 `anthropic-oauth`。 |
 | `kot logout [--provider <name>]`                                  | 退出所选账户。默认为 `anthropic-oauth`。 |
 | `kot config show`                                                 | 显示生效配置（密钥已掩码）                                        |
 | `kot config set provider <name> [--base-url …]`                   | 固定默认提供商                                                    |
@@ -46,14 +46,20 @@ kot login --code <CODE>         # 用成功页上的授权码完成登录
 
 ## 提供商与模型
 
-支持：`anthropic`、`anthropic-oauth`、`openai`、`openai-codex`、`gemini`、`deepseek`、`grok`、`openrouter`、`zai`、`moonshotai`、`minimax`、`minimax-plan`、`together`、`fireworks`、`lmstudio`、`lmstudio-native`、`ollama`、`openai-generic`。
+支持：`anthropic`、`anthropic-oauth`、`openai`、`openai-codex`、`gemini`、`deepseek`、`grok`、`openrouter`、`zai`、`kimi`、`moonshot-api`、`minimax`、`minimax-plan`、`together`、`fireworks`、`lmstudio`、`lmstudio-native`、`ollama`、`openai-generic`。
+
+**Kimi Code（`kimi`）。**运行 `kot login --provider kimi`，选择 Global（`kimi.ai`，默认）或 China（`kimi.com`），打开终端显示的链接并确认设备代码。然后运行 `kot web --provider kimi`。KOT 会自动刷新订阅令牌。`kot logout --provider kimi` 可删除本地登录凭据。服务地址由地区决定，不接受 `--base-url`。
+
+**Moonshot 开放平台（`moonshot-api`）。**设置 `MOONSHOT_API_KEY` 或运行 `kot config set key moonshot-api`。默认地址为 `https://api.moonshot.ai/v1`。中国地区请运行 `kot config set provider moonshot-api --base-url https://api.moonshot.cn/v1`。平台密钥与 Kimi Code 订阅凭据相互独立。
+
+遇到 HTTP 500–504 或 520–524 时，KOT 按标准退避策略和重试次数限制重试请求。
 
 使用 MiniMax 按量付费 API 时，运行 `kot config set key minimax` 或设置 `MINIMAX_API_KEY`。使用 M Plan 订阅时，运行 `kot config set key minimax-plan` 或设置 `MINIMAX_PLAN_KEY`。两种方式都使用 Anthropic Messages，但密钥各自独立。如果两者都已配置，请在 `Recognize` 中指定 `provider` 以选择计费方式。
 
 根据提供商选择登录方式：
 
 - Claude Platform：`kot login --provider anthropic` 使用当前 `ant` 配置文件；
-- OAuth 订阅——Claude Pro/Max 使用 `kot login --provider anthropic-oauth`，ChatGPT Plus/Pro 使用 `kot login --provider openai-codex`；令牌存储在 `auth/` 中；
+- OAuth 订阅：`anthropic-oauth`、`openai-codex`、`kimi`。使用 `kot login --provider <名称>` 登录，令牌存储在 `auth/` 中；
 - API 密钥：对于支持密钥的提供商，`kot config set key <provider>` 会将密钥保存到 `providers.json`。
 
 `lmstudio`、`lmstudio-native` 和 `ollama` 无需 key 即可在本地运行。`openai-generic` 需要显式的 base URL，并接受可选的 key。运行时的 key 解析顺序：环境变量 → `providers.json` → 外部 `api_key_helper`。

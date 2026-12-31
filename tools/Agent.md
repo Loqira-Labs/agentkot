@@ -217,6 +217,8 @@ Lists the caller’s teammates and delegates with their lifecycle and live state
 
 Returns `status` with rows: `name`, `address` (only for an unnamed delegate, while it runs), `kind`, `team`, `agent_id`, `session_id`, `lifecycle`, `live_state` (`running`/`idle`/`closed`, or absent), `model`, `provider`, `pending_mail`, `last_wake_error`.
 
+For teammates, `lifecycle` is `active` or `stopped`. A failed briefing or later turn sets `last_wake_error` without removing the teammate from team broadcasts, the shared Plan or session restoration. The next successful turn clears the error. The sidebar shows `turn error` separately from `running` or `idle`; hover for details.
+
 Constraints: the live state comes from the state probe; for a non-live session the probe fields are absent and model/provider come from the launch record. The state is not invented.
 
 ### clean_history

@@ -217,6 +217,8 @@ depends_on = ["approve"]
 
 返回 `status` 及行：`name`、`address`（仅对无名称的委派代理、在其运行期间）、`kind`、`team`、`agent_id`、`session_id`、`lifecycle`、`live_state`（`running`/`idle`/`closed`，或缺省）、`model`、`provider`、`pending_mail`、`last_wake_error`。
 
+队友的 `lifecycle` 为 `active` 或 `stopped`。首次任务或后续轮次出错时，`last_wake_error` 会记录错误。队友仍可接收团队广播、访问共享 Plan 看板并随会话恢复。下一次成功完成轮次后，错误自动清除。侧栏分别显示 `turn error` 和 `running` 或 `idle`，悬停可查看错误详情。
+
 约束：存活状态来自状态探测；对非存活会话，探测字段缺省，model/provider 来自启动记录。状态不凭空捏造。
 
 ### clean_history

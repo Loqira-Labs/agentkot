@@ -23,7 +23,7 @@ Commands:
 | Command                                                           | Purpose                                                                                                        |
 | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `kot web`                                                         | web interface (the default command)                                                                            |
-| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex]` | Sign in to Claude Platform or a subscription. Defaults to `anthropic-oauth`. |
+| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex\|kimi]` | Sign in to Claude Platform or a subscription. Defaults to `anthropic-oauth`. |
 | `kot logout [--provider <name>]`                                  | Sign out of the selected provider. Defaults to `anthropic-oauth`. |
 | `kot config show`                                                 | show the effective configuration (secrets masked)                                                              |
 | `kot config set provider <name> [--base-url …]`                   | pin the default provider                                                                                       |
@@ -46,14 +46,20 @@ The global option `--config-dir` (variable `KOT_CONFIG_DIR`) moves the whole con
 
 ## Providers and models
 
-Supported: `anthropic`, `anthropic-oauth`, `openai`, `openai-codex`, `gemini`, `deepseek`, `grok`, `openrouter`, `zai`, `moonshotai`, `minimax`, `minimax-plan`, `together`, `fireworks`, `lmstudio`, `lmstudio-native`, `ollama`, `openai-generic`.
+Supported: `anthropic`, `anthropic-oauth`, `openai`, `openai-codex`, `gemini`, `deepseek`, `grok`, `openrouter`, `zai`, `kimi`, `moonshot-api`, `minimax`, `minimax-plan`, `together`, `fireworks`, `lmstudio`, `lmstudio-native`, `ollama`, `openai-generic`.
+
+**Kimi Code (`kimi`).** Run `kot login --provider kimi`, choose Global (`kimi.ai`, the default) or China (`kimi.com`) and open the printed link. Confirm the device code, then start `kot web --provider kimi`. KOT refreshes the subscription token automatically. `kot logout --provider kimi` removes the local login. The region determines the endpoint; `--base-url` is not accepted.
+
+**Moonshot Platform (`moonshot-api`).** Set `MOONSHOT_API_KEY` or run `kot config set key moonshot-api`. The default endpoint is `https://api.moonshot.ai/v1`. For China, use `kot config set provider moonshot-api --base-url https://api.moonshot.cn/v1`. Platform keys and Kimi Code logins are independent.
+
+KOT retries HTTP 500–504 and 520–524 with the standard backoff and retry budget.
 
 For MiniMax pay-as-you-go, run `kot config set key minimax` or set `MINIMAX_API_KEY`. For an M Plan subscription, run `kot config set key minimax-plan` or set `MINIMAX_PLAN_KEY`. Both routes use Anthropic Messages, but each uses its own key. If both are configured, set `provider` in `Recognize` to choose which account to use.
 
 Choose the sign-in method for your provider:
 
 - Claude Platform — `kot login --provider anthropic` uses the active `ant` profile;
-- OAuth subscription — `kot login --provider anthropic-oauth` for Claude Pro/Max and `kot login --provider openai-codex` for ChatGPT Plus/Pro; tokens are stored in `auth/`;
+- OAuth subscriptions: `anthropic-oauth`, `openai-codex`, `kimi`. Use `kot login --provider <name>`. Tokens are stored in `auth/`;
 - API key — `kot config set key <provider>` stores the key in `providers.json` for providers that accept keys.
 
 `lmstudio`, `lmstudio-native` and `ollama` run locally without a key. `openai-generic` requires an explicit base URL and accepts an optional key. Key resolution order at runtime: environment variable → `providers.json` → the external `api_key_helper`.

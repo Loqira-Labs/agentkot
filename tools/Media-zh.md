@@ -131,6 +131,7 @@
 - 图像：本地图片在共享的视觉策略下进行完整验证和归一化——最长边限制在 2000 像素以内，过度拉长的图片会以原生分辨率切成小块（每块标记为 `Item N (part M of K)`）。URL 图片原样传递给提供商。
 - 音频：格式取自文件扩展名或 `media_type`；支持的格式（包括 WebM）见模型卡。
 - 视频和文档：格式根据文件内容确定。视频支持取决于接入方式；通过 OpenAI 分析视频时，请选择使用 API 密钥的 `openai`，而非 `openai-codex`。
+- `kimi` 和 `moonshot-api` 支持本地图片和 MP4 视频。`kimi` 通过 Files API 上传文件；同一账户、地区和文件内容可跨轮次复用文件 ID，恢复会话后也可复用。`moonshot-api` 和 OpenRouter 将本地媒体直接嵌入请求。请通过 `Agent{list_models}` 选择支持相应输入类型的模型。
 - 模型解析：需要具有该操作输入模态和文本输出的聊天类模型。不合适的模型会报错并给出合适模型的列表；未知标识符仅在显式指定 `provider` 时原样传递。通过 `Agent{list_models}` 发现候选模型。
 - 结果是类型化的摘要：`answer`（模型的文本）、`usage`、`request_id`，失败时还有带 `code` 的 `error`（`abort`、`rate_limit`、`truncated`、`refusal`、`empty_response`、`incomplete_stream`、…）。任何失败时都会保留部分答案和 usage。
 - 识别 token 会计入会话使用量账本。
