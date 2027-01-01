@@ -16,14 +16,14 @@ kot web --addr 127.0.0.1:8080 --workspace C:\projects\my-app
 kot web --new             # prints the URL that opens a fresh session
 ```
 
-`kot web` starts an HTTP server on `127.0.0.1:8080` and prints the URL. The session working directory is set by `--workspace` (the current directory by default). One-off overrides `--provider`, `--model`, `--search-provider`, `--search-model` apply to this run only and never touch the settings file. Without `--model` the run uses `model` from the settings file, else the provider's default model; `grok`, `together`, `fireworks`, `ollama`, `lmstudio`, `lmstudio-native` and `openai-generic` have no default model, so for them a model must be named.
+`kot web` starts an HTTP server on `127.0.0.1:8080` and prints the URL. The session working directory is set by `--workspace` (the current directory by default). One-off overrides `--provider`, `--model`, `--search-provider`, `--search-model` apply to this run only and never touch the settings file. Without `--model` the run uses `model` from the settings file, else the provider's default model; `together`, `fireworks`, `ollama`, `lmstudio`, `lmstudio-native` and `openai-generic` have no default model, so for them a model must be named.
 
 Commands:
 
 | Command                                                           | Purpose                                                                                                        |
 | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `kot web`                                                         | web interface (the default command)                                                                            |
-| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex\|kimi]` | Sign in to Claude Platform or a subscription. Defaults to `anthropic-oauth`. |
+| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex\|kimi\|grok-oauth]` | Sign in to Claude Platform or a subscription. Defaults to `anthropic-oauth`. |
 | `kot logout [--provider <name>]`                                  | Sign out of the selected provider. Defaults to `anthropic-oauth`. |
 | `kot config show`                                                 | show the effective configuration (secrets masked)                                                              |
 | `kot config set provider <name> [--base-url …]`                   | pin the default provider                                                                                       |
@@ -46,7 +46,11 @@ The global option `--config-dir` (variable `KOT_CONFIG_DIR`) moves the whole con
 
 ## Providers and models
 
-Supported: `anthropic`, `anthropic-oauth`, `openai`, `openai-codex`, `gemini`, `deepseek`, `grok`, `openrouter`, `zai`, `kimi`, `moonshot-api`, `minimax`, `minimax-plan`, `together`, `fireworks`, `lmstudio`, `lmstudio-native`, `ollama`, `openai-generic`.
+Supported: `anthropic`, `anthropic-oauth`, `openai`, `openai-codex`, `gemini`, `deepseek`, `grok`, `grok-oauth`, `openrouter`, `zai`, `kimi`, `moonshot-api`, `minimax`, `minimax-plan`, `together`, `fireworks`, `lmstudio`, `lmstudio-native`, `ollama`, `openai-generic`.
+
+**Grok Build subscription (`grok-oauth`).** Run `kot login --provider grok-oauth`, open the link to `accounts.x.ai` and confirm the device code. Start KOT with `kot web --provider grok-oauth`. KOT refreshes the token automatically. `kot logout --provider grok-oauth` removes the local login.
+
+**Grok API (`grok`).** Set `XAI_API_KEY` or run `kot config set key grok`, then start `kot web --provider grok`. Use an inference key, not a Cloud Agents management key. The two Grok providers have separate credentials and model lists. Neither switches to the other on failure. Both have a default model. Use `kot doctor --live --provider <name>` to test the selected provider.
 
 **Kimi Code (`kimi`).** Run `kot login --provider kimi`, choose Global (`kimi.ai`, the default) or China (`kimi.com`) and open the printed link. Confirm the device code, then start `kot web --provider kimi`. KOT refreshes the subscription token automatically. `kot logout --provider kimi` removes the local login. The region determines the endpoint; `--base-url` is not accepted.
 
@@ -59,7 +63,7 @@ For MiniMax pay-as-you-go, run `kot config set key minimax` or set `MINIMAX_API_
 Choose the sign-in method for your provider:
 
 - Claude Platform — `kot login --provider anthropic` uses the active `ant` profile;
-- OAuth subscriptions: `anthropic-oauth`, `openai-codex`, `kimi`. Use `kot login --provider <name>`. Tokens are stored in `auth/`;
+- OAuth subscriptions: `anthropic-oauth`, `openai-codex`, `kimi`, `grok-oauth`. Use `kot login --provider <name>`. Tokens are stored in `auth/`;
 - API key — `kot config set key <provider>` stores the key in `providers.json` for providers that accept keys.
 
 `lmstudio`, `lmstudio-native` and `ollama` run locally without a key. `openai-generic` requires an explicit base URL and accepts an optional key. Key resolution order at runtime: environment variable → `providers.json` → the external `api_key_helper`.
@@ -86,6 +90,7 @@ The model's own reasoning from earlier turns and tool calls goes back to its pro
 - Sub-agent and teammate panel: the child's work history, mail to it, stop, restoring teammates after a restart. In each window, `ctx` shows the last request as a percentage of the context limit for that agent. Hover over it to see both token counts. `—` means the usage or limit is unknown.
 - The list of the agent's unsynced files and writing them to disk with one button.
 - Token accounting per session: input, cache write, cache read, output, and the reasoning sub-count.
+- For Grok, cache reads are part of the total input. Reusing an uploaded file ID avoids another upload, but does not guarantee a prompt cache hit. The context indicator uses the input size reported for the latest request when available.
 
 ## Orchestration
 

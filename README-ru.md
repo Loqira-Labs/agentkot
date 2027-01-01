@@ -142,6 +142,7 @@ kot web --workspace C:\projects\my-app    # сразу в каталоге пр�
 - **Claude Platform:** `kot login --provider anthropic`. Официальный CLI `ant` встроен в KOT. Отдельная установка и API-ключ не нужны. Использование Platform оплачивается отдельно от подписки Claude.
 - **Подписки:** `kot login --provider anthropic-oauth` для Claude Pro/Max или `kot login --provider openai-codex` для ChatGPT Plus/Pro.
 - **Kimi Code:** выполните `kot login --provider kimi`, выберите Global или China и подтвердите вход по ссылке. Для платформы Moonshot используйте `kot config set key moonshot-api`.
+- **Grok:** для входа по подписке Grok Build выполните `kot login --provider grok-oauth`. Для платформы задайте API-ключ командой `kot config set key grok`.
 - **Провайдеры с API-ключами:** `kot config set key <провайдер>`.
 
 Профили, вход без браузера и полный список провайдеров — в [справочнике](guides/reference-ru.md).

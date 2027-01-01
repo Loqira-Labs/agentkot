@@ -16,14 +16,14 @@ kot web --addr 127.0.0.1:8080 --workspace C:\projects\my-app
 kot web --new             # 打印直接打开新会话的 URL
 ```
 
-`kot web` 在 `127.0.0.1:8080` 上启动一个 HTTP 服务器并打印 URL。会话工作目录由 `--workspace` 设置（默认为当前目录）。一次性覆盖项 `--provider`、`--model`、`--search-provider`、`--search-model` 只对本次运行生效，绝不会改动设置文件。不指定 `--model` 时，运行使用设置文件中的 `model`，否则使用提供商的默认模型；`grok`、`together`、`fireworks`、`ollama`、`lmstudio`、`lmstudio-native` 和 `openai-generic` 没有默认模型，必须指定模型。
+`kot web` 在 `127.0.0.1:8080` 上启动一个 HTTP 服务器并打印 URL。会话工作目录由 `--workspace` 设置（默认为当前目录）。一次性覆盖项 `--provider`、`--model`、`--search-provider`、`--search-model` 只对本次运行生效，绝不会改动设置文件。不指定 `--model` 时，运行使用设置文件中的 `model`，否则使用提供商的默认模型；`together`、`fireworks`、`ollama`、`lmstudio`、`lmstudio-native` 和 `openai-generic` 没有默认模型，必须指定模型。
 
 命令：
 
 | 命令                                                              | 用途                                                              |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `kot web`                                                         | Web 界面（默认命令）                                              |
-| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex\|kimi]` | 登录 Claude Platform 或订阅账户。默认为 `anthropic-oauth`。 |
+| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex\|kimi\|grok-oauth]` | 登录 Claude Platform 或订阅账户。默认为 `anthropic-oauth`。 |
 | `kot logout [--provider <name>]`                                  | 退出所选账户。默认为 `anthropic-oauth`。 |
 | `kot config show`                                                 | 显示生效配置（密钥已掩码）                                        |
 | `kot config set provider <name> [--base-url …]`                   | 固定默认提供商                                                    |
@@ -46,7 +46,11 @@ kot login --code <CODE>         # 用成功页上的授权码完成登录
 
 ## 提供商与模型
 
-支持：`anthropic`、`anthropic-oauth`、`openai`、`openai-codex`、`gemini`、`deepseek`、`grok`、`openrouter`、`zai`、`kimi`、`moonshot-api`、`minimax`、`minimax-plan`、`together`、`fireworks`、`lmstudio`、`lmstudio-native`、`ollama`、`openai-generic`。
+支持：`anthropic`、`anthropic-oauth`、`openai`、`openai-codex`、`gemini`、`deepseek`、`grok`、`grok-oauth`、`openrouter`、`zai`、`kimi`、`moonshot-api`、`minimax`、`minimax-plan`、`together`、`fireworks`、`lmstudio`、`lmstudio-native`、`ollama`、`openai-generic`。
+
+**Grok Build 订阅（`grok-oauth`）。**运行 `kot login --provider grok-oauth`，打开终端显示的 `accounts.x.ai` 链接并确认设备代码，然后运行 `kot web --provider grok-oauth`。KOT 会自动刷新令牌。`kot logout --provider grok-oauth` 可删除本地登录凭据。
+
+**Grok API（`grok`）。**设置 `XAI_API_KEY` 或运行 `kot config set key grok`，然后运行 `kot web --provider grok`。请使用模型推理密钥，而不是 Cloud Agents 管理密钥。订阅和开放平台各有独立的凭据、模型列表和默认模型。发生错误时，KOT 不会自动切换到另一种接入方式。可通过 `kot doctor --live --provider <名称>` 检查连接。
 
 **Kimi Code（`kimi`）。**运行 `kot login --provider kimi`，选择 Global（`kimi.ai`，默认）或 China（`kimi.com`），打开终端显示的链接并确认设备代码。然后运行 `kot web --provider kimi`。KOT 会自动刷新订阅令牌。`kot logout --provider kimi` 可删除本地登录凭据。服务地址由地区决定，不接受 `--base-url`。
 
@@ -59,7 +63,7 @@ kot login --code <CODE>         # 用成功页上的授权码完成登录
 根据提供商选择登录方式：
 
 - Claude Platform：`kot login --provider anthropic` 使用当前 `ant` 配置文件；
-- OAuth 订阅：`anthropic-oauth`、`openai-codex`、`kimi`。使用 `kot login --provider <名称>` 登录，令牌存储在 `auth/` 中；
+- OAuth 订阅：`anthropic-oauth`、`openai-codex`、`kimi`、`grok-oauth`。使用 `kot login --provider <名称>` 登录，令牌存储在 `auth/` 中；
 - API 密钥：对于支持密钥的提供商，`kot config set key <provider>` 会将密钥保存到 `providers.json`。
 
 `lmstudio`、`lmstudio-native` 和 `ollama` 无需 key 即可在本地运行。`openai-generic` 需要显式的 base URL，并接受可选的 key。运行时的 key 解析顺序：环境变量 → `providers.json` → 外部 `api_key_helper`。
@@ -86,6 +90,7 @@ kot login --code <CODE>         # 用成功页上的授权码完成登录
 - 子智能体和队友面板：子智能体的工作历史、给它发邮件、停止、重启后恢复队友。 `ctx` 显示该智能体最近一次请求占模型上下文窗口的百分比。将鼠标悬停在 `ctx` 上可查看已用令牌数和上限。任一数值未知时显示 `—`。
 - 智能体未同步文件的列表，一键写入磁盘。
 - 每个会话的 token 统计：输入、缓存写入、缓存读取、输出，以及其中的推理子计数。
+- Grok 的缓存读取 token 已计入总输入量。复用文件 ID 可避免重复上传，但不保证命中提示缓存。若提供商返回了最近一次请求的输入上下文大小，KOT 将用它显示上下文占用情况。
 
 ## 编排
 

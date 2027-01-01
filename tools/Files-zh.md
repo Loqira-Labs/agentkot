@@ -24,6 +24,8 @@
 
 `read` 可以将当前模型支持的图片、PDF、办公文档、音频和视频发送给模型。通过 `Agent{current_model}` → `capabilities.references` 查看格式和剩余配额。需要其他模型单独分析时，请将原始路径交给[识别工具](Media-zh.md)。
 
+`anthropic` 和 `anthropic-oauth` 可以直接接收 `Files` 结果中的 PDF。恢复会话或从 Grok 切换到 Claude 时，文档仍与原工具调用关联，无需重新添加附件。
+
 文本文件以行号返回：每行前面有一个右对齐的数字（宽度至少 6 个字符）和一个制表符。结果包含路径、内容、该片段的行数、片段首行的行号，以及文件的总行数。空文件返回文件为空的提示；超出文件末尾的 offset 返回超出范围的提示。
 
 不带行范围读取代码文件时，默认返回结构（skeleton）：签名及折叠为 `{ … }` 的函数体，带行号。`view: "symbols"` 返回扁平的符号列表，`view: "full"` 返回原文内容，`symbol` 返回单个符号的原文内容。指定 `offset`/`limit` 时按原文读取文件。支持的扩展名：rust、python、javascript、typescript、tsx、go、java、c、c++。

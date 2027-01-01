@@ -16,14 +16,14 @@ kot web --addr 127.0.0.1:8080 --workspace C:\projects\my-app
 kot web --new             # печатает адрес, открывающий сразу новую сессию
 ```
 
-`kot web` поднимает HTTP-сервер на `127.0.0.1:8080` и печатает адрес. Рабочий каталог сессий задаёт `--workspace` (по умолчанию — текущий каталог). Разовые переопределения `--provider`, `--model`, `--search-provider`, `--search-model` действуют только на этот запуск и файл настроек не трогают. Без `--model` запуск берёт `model` из файла настроек, иначе модель провайдера по умолчанию; у `grok`, `together`, `fireworks`, `ollama`, `lmstudio`, `lmstudio-native` и `openai-generic` модели по умолчанию нет, для них модель нужно указать.
+`kot web` поднимает HTTP-сервер на `127.0.0.1:8080` и печатает адрес. Рабочий каталог сессий задаёт `--workspace` (по умолчанию — текущий каталог). Разовые переопределения `--provider`, `--model`, `--search-provider`, `--search-model` действуют только на этот запуск и файл настроек не трогают. Без `--model` запуск берёт `model` из файла настроек, иначе модель провайдера по умолчанию; у `together`, `fireworks`, `ollama`, `lmstudio`, `lmstudio-native` и `openai-generic` модели по умолчанию нет, для них модель нужно указать.
 
 Команды:
 
 | Команда                                                           | Назначение                                                                                                  |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `kot web`                                                         | веб-интерфейс (команда по умолчанию)                                                                        |
-| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex\|kimi]` | Войти в Claude Platform или по подписке. По умолчанию — `anthropic-oauth`. |
+| `kot login [--provider anthropic\|anthropic-oauth\|openai-codex\|kimi\|grok-oauth]` | Войти в Claude Platform или по подписке. По умолчанию — `anthropic-oauth`. |
 | `kot logout [--provider <имя>]`                                   | Выйти из выбранного аккаунта. По умолчанию — `anthropic-oauth`. |
 | `kot config show`                                                 | показать действующую конфигурацию (секреты скрыты)                                                          |
 | `kot config set provider <имя> [--base-url …]`                    | закрепить провайдера по умолчанию                                                                           |
@@ -46,7 +46,11 @@ kot login --code <КОД>          # завершает вход кодом со
 
 ## Провайдеры и модели
 
-Поддерживаются: `anthropic`, `anthropic-oauth`, `openai`, `openai-codex`, `gemini`, `deepseek`, `grok`, `openrouter`, `zai`, `kimi`, `moonshot-api`, `minimax`, `minimax-plan`, `together`, `fireworks`, `lmstudio`, `lmstudio-native`, `ollama`, `openai-generic`.
+Поддерживаются: `anthropic`, `anthropic-oauth`, `openai`, `openai-codex`, `gemini`, `deepseek`, `grok`, `grok-oauth`, `openrouter`, `zai`, `kimi`, `moonshot-api`, `minimax`, `minimax-plan`, `together`, `fireworks`, `lmstudio`, `lmstudio-native`, `ollama`, `openai-generic`.
+
+**Подписка Grok Build (`grok-oauth`).** Выполните `kot login --provider grok-oauth`, откройте ссылку на `accounts.x.ai` и подтвердите код устройства. Запустите `kot web --provider grok-oauth`. KOT автоматически обновляет токен. Команда `kot logout --provider grok-oauth` удаляет локальную авторизацию.
+
+**Grok API (`grok`).** Задайте `XAI_API_KEY` или выполните `kot config set key grok`, затем запустите `kot web --provider grok`. Нужен ключ для вызова моделей, а не ключ управления Cloud Agents. У подписки и платформы отдельные учётные данные и каталоги моделей. При ошибке KOT не переключается между ними. У обоих провайдеров есть модель по умолчанию. Проверить подключение можно командой `kot doctor --live --provider <имя>`.
 
 **Kimi Code (`kimi`).** Выполните `kot login --provider kimi`, выберите Global (`kimi.ai`, по умолчанию) или China (`kimi.com`) и откройте ссылку из терминала. Подтвердите код устройства, затем запустите `kot web --provider kimi`. KOT автоматически обновляет токен подписки. `kot logout --provider kimi` удаляет локальную авторизацию. Адрес определяется регионом, флаг `--base-url` не принимается.
 
@@ -59,7 +63,7 @@ kot login --code <КОД>          # завершает вход кодом со
 Выберите способ входа для своего провайдера:
 
 - Claude Platform — `kot login --provider anthropic` использует активный профиль `ant`;
-- подписки по OAuth: `anthropic-oauth`, `openai-codex`, `kimi`. Для входа выполните `kot login --provider <имя>`. Токены хранятся в `auth/`;
+- подписки по OAuth: `anthropic-oauth`, `openai-codex`, `kimi`, `grok-oauth`. Для входа выполните `kot login --provider <имя>`. Токены хранятся в `auth/`;
 - API-ключ — `kot config set key <провайдер>` сохраняет ключ в `providers.json` для провайдеров, которые принимают ключи.
 
 `lmstudio`, `lmstudio-native` и `ollama` работают локально без ключа. `openai-generic` требует явный базовый URL и принимает необязательный ключ. Порядок разрешения ключа при работе: переменная окружения → `providers.json` → внешний помощник `api_key_helper`.
@@ -86,6 +90,7 @@ kot login --code <КОД>          # завершает вход кодом со
 - Панель суб-агентов и тиммейтов: история работы ребёнка, письмо ему, остановка, восстановление тиммейтов после перезапуска. Индикатор `ctx` показывает, какую долю окна контекста модели занял последний запрос агента. Наведите указатель на `ctx`, чтобы увидеть число токенов и лимит. Если одно из значений неизвестно, отображается `—`.
 - Список несинхронизированных файлов агента и их запись на диск одной кнопкой.
 - Учёт расхода токенов и кэша по сессии.
+- У Grok токены из кэша входят в общий объём входных токенов. Повторное использование идентификатора файла экономит загрузку, но не гарантирует попадания в кэш запроса. Для индикатора контекста KOT использует размер входа последнего запроса, если провайдер его сообщил.
 
 ## Оркестрация
 

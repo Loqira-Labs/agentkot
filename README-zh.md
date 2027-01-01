@@ -142,6 +142,7 @@ kot web --workspace C:\projects\my-app    # 直接在项目目录中打开
 - **Claude Platform：**运行 `kot login --provider anthropic`。KOT 已内置官方 `ant` CLI，无需另行安装或提供 API 密钥。Platform 用量与 Claude 订阅分开计费。
 - **订阅：**Claude Pro/Max 使用 `kot login --provider anthropic-oauth`，ChatGPT Plus/Pro 使用 `kot login --provider openai-codex`。
 - **Kimi Code：**运行 `kot login --provider kimi`，选择 Global 或 China，打开链接确认设备授权。使用 Moonshot 开放平台时，请运行 `kot config set key moonshot-api`。
+- **Grok：**使用 Grok Build 订阅时，运行 `kot login --provider grok-oauth`。使用开放平台时，运行 `kot config set key grok` 设置 API 密钥。
 - **使用 API 密钥的提供商：**运行 `kot config set key <provider>`。
 
 有关配置文件、无浏览器登录和完整的提供商列表，请参阅[参考手册](guides/reference-zh.md)。

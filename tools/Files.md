@@ -24,6 +24,8 @@ Reads a file or directory. The result format depends on the path type: text file
 
 `read` can send images, PDF and Office documents, audio and video to the current model. Check `Agent{current_model}` → `capabilities.references` for accepted formats and remaining capacity. For separate analysis with another model, pass the original path to the appropriate [recognition tool](Media.md).
 
+Both `anthropic` and `anthropic-oauth` accept a PDF directly inside a `Files` result. The PDF stays paired with its tool call when you resume a session or switch from Grok to Claude. You do not need to attach it again.
+
 A text file is returned with line numbering: each line is prefixed with a right-aligned number (width at least 6 characters) and a tab character. The result contains the path, the content, the number of lines in the slice, the number of the first line of the slice, and the total number of lines in the file. An empty file returns a message that the file is empty; an offset beyond the end of the file returns an out-of-range message.
 
 Reading a code file without a line range returns the structure (skeleton) by default: signatures with bodies collapsed into `{ … }`, with line numbering. `view: "symbols"` returns a flat list of symbols, `view: "full"` returns verbatim content, `symbol` returns the verbatim content of a single symbol. When `offset`/`limit` are specified the file is read verbatim. Recognized extensions: rust, python, javascript, typescript, tsx, go, java, c, c++.

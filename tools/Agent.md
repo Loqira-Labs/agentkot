@@ -233,7 +233,7 @@ The receipt confirms queueing, not completion. The result arrives separately wit
 
 ### set_model
 
-Switches the provider/model of a live teammate in the own domain. Applied from the next turn; the first turn on the new pair re-reads the full history (the old pair's prompt cache is invalidated).
+Switches a live teammate to the selected provider and model on its next turn. The new model receives the conversation history. KOT replays Grok’s encrypted reasoning only with the same provider, endpoint, credentials and model. Switching providers leaves the original attachments in the history. Prompt cache hits depend on the selected provider.
 
 Aliases are case-insensitive and resolve to Anthropic model IDs. `opus` selects the default Opus tier. To use another Opus version or an OpenRouter model, pass the exact ID from `Agent{list_models}` for that provider, including its namespace. Explicit IDs retain their case.
 

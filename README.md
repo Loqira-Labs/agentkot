@@ -142,6 +142,7 @@ On first launch, KOT helps you choose a provider, sign in and select a model. It
 - **Claude Platform:** `kot login --provider anthropic`. KOT bundles the official `ant` CLI. No separate installation or API key is needed. Platform usage is billed separately from Claude subscriptions.
 - **Subscriptions:** `kot login --provider anthropic-oauth` for Claude Pro/Max or `kot login --provider openai-codex` for ChatGPT Plus/Pro.
 - **Kimi Code:** run `kot login --provider kimi`, select Global or China and approve the device link. For Moonshot Platform, use `kot config set key moonshot-api` instead.
+- **Grok:** sign in to your Grok Build subscription with `kot login --provider grok-oauth`, or set a platform API key with `kot config set key grok`.
 - **Providers that use API keys:** `kot config set key <provider>`.
 
 See the [reference](guides/reference.md) for profiles, headless sign-in and the full provider list.
