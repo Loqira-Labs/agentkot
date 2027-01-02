@@ -49,7 +49,7 @@ How it is enabled:
 - every key in `providers.json` becomes a launch target right away — no separate setup;
 - `Agent{spawn|delegate|hire, provider, model, effort}` — the helper starts on the chosen provider, and the parent's model never leaks across providers;
 - `Agent{set_model}` — a live teammate switches to another provider and model between turns;
-- Clean up the current conversation without starting a new session. In the chat header or a live agent’s window, choose **Clean history** to remove images or replace tool exchanges with counts. KOT saves a full archive first. [History](tools/History.md#clean)
+- Clean up the current conversation without starting a new session. In the chat header or a live agent’s window, choose **Clean history** to remove images or replace tool exchanges with counts. KOT saves a full archive first. You can continue in the same chat with your current model and tools. [History](tools/History.md#clean)
 - a pipeline step and a team-step member carry their own `provider` and `model`;
 - `kot web --search-provider … --search-model …` — semantic search moves to a separate, light provider.
 

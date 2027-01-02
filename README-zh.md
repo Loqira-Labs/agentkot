@@ -49,7 +49,7 @@
 - `providers.json` 中的每个 key 立刻成为可用的启动目标——无需单独配置；
 - `Agent{spawn|delegate|hire, provider, model, effort}` ——助手在所选的提供商上启动，父级的模型绝不会跨提供商泄露；
 - `Agent{set_model}` ——在两轮之间把活跃的队友切换到另一个提供商和模型；
-- 在主聊天或在线智能体窗口顶部选择 **Clean history**，即可移除图片，或将工具调用及其结果替换为计数消息。KOT 会先保存完整归档，无需新建会话。[了解详情](tools/History-zh.md#clean)
+- 在主聊天或在线智能体窗口顶部选择 **Clean history**，即可移除图片，或将工具调用及其结果替换为计数消息。KOT 会先保存完整归档。清理后，可在同一会话中继续使用当前模型和已启用的工具。[了解详情](tools/History-zh.md#clean)
 - 流水线步骤和团队步骤成员各自携带自己的 `provider` 和 `model`；
 - `kot web --search-provider … --search-model …` ——语义搜索交给一个独立的轻量提供商。
 

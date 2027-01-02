@@ -109,7 +109,8 @@ A child gets an isolated session and its own virtual files layer; when needed, a
 
 - **Memory** — curated notes in three scopes: project (shared through version control), user (shared across all projects on the machine), local (this project on this machine). At the start of every session the notes are supplied to the agent automatically.
 - **History** — a full transcript of every session on disk. The agent recovers past results from it, lists them, and carries a history slice into a new child session.
-- **Context compaction** — the older prefix is folded into a summary while the most recent messages stay verbatim. Before folding, the full history is written to an archive next to the session, and the transcript itself stays untruncated. For sub-agents automatic compaction is on, for the main session it is off and runs on demand.
+- **Context compaction** — the older prefix is folded into a summary while the most recent messages stay verbatim. Before folding, the full history is written to an archive next to the session, and the transcript itself stays untruncated. By default, automatic compaction is on for sub-agents and off for the main session. You can request it with `History.compact`.
+- **Context limit recovery** — even with automatic compaction off, KOT tries to compact the conversation once if the provider rejects a request for exceeding the context limit. This includes HTTP 413 from Grok’s model endpoint, not from file uploads. If the configured compaction model fails before saving a step, KOT restarts the recovery once with the session model.
 - **Virtual files layer** — the agent's edits accumulate separately from disk and reach it on sync. The layer is restored from the transcript after a restart.
 
 ### Clean history

@@ -95,6 +95,8 @@ The tool returns a queue receipt with a `request_id`. After the current tool bat
 
 Schedules context compaction: before the next response, folds the older prefix of the current session into a brief summary, keeping the most recent messages. Always acts on the live session. The call always schedules the compaction and returns `scheduled: true`. The folding itself happens outside the tool, before the next request to the model. Use only when the context is genuinely full (around 90%).
 
+If you fork a conversation that has already been compacted, the next compaction in the fork updates the inherited summary. The child receives one updated summary, not both the old and new versions.
+
 | parameter | type | required | default | meaning |
 |---|---|---|---|---|
 | provider | string | no | the session's provider | the registered provider whose model folds the history; on its own it selects that provider's default model |
